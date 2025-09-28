@@ -1,28 +1,81 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <title>Browser Wrapper App</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Browser Wrapper App</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial; padding: 20px; }
+    #result { margin-top: 12px; white-space: pre-wrap; }
+    input { width: 70%; padding: 8px; margin-right: 8px; }
+    button { padding: 8px 12px; }
+  </style>
 </head>
 <body>
-    <h1>Browser Wrapper App</h1>
-    <input type="text" id="urlInput" placeholder="https://google.com" value="https://google.com">
-    <button id="fetchBtn">Fetch Title</button>
-    <div id="result"></div>
+  <h1>Browser Wrapper App</h1>
 
-    <script>
-        document.getElementById('fetchBtn').addEventListener('click', async function() {
-            const url = document.getElementById('urlInput').value;
-            const resultDiv = document.getElementById('result');
-            
-            try {
-                resultDiv.innerHTML = 'Fetching...';
-                const title = await pywebview.api.fetch_title(url);
-                resultDiv.innerHTML = `Title: ${title}`;
-            } catch (error) {
-                resultDiv.innerHTML = `Error: ${error}`;
-                console.error('Error fetching title:', error);
-            }
-        });
-    </script>
+  <input type="text" id="urlInput" placeholder="https://example.com" value="https://example.com" />
+  <button id="fetchBtn">Fetch Title</button>
+
+  <div id="result" aria-live="polite"></div>
+
+  <script>
+    const urlInput = document.getElementById('urlInput');
+    const fetchBtn = document.getElementById('fetchBtn');
+    const resultDiv = document.getElementById('result');
+
+    // normalize simple inputs like "example.com" -> "https://example.com"
+    function normalizeUrl(raw) {
+      if (!raw) return '';
+      raw = raw.trim();
+      if (!/^https?:\/\//i.test(raw)) {
+        raw = 'https://' + raw;
+      }
+      return raw;
+    }
+
+    async function fetchTitle() {
+      const raw = urlInput.value || '';
+      const url = normalizeUrl(raw);
+
+      if (!url) {
+        resultDiv.innerText = 'Please enter a URL';
+        return;
+      }
+
+      // disable UI while fetching
+      fetchBtn.disabled = true;
+      urlInput.disabled = true;
+      resultDiv.innerText = 'Fetching title…';
+
+      try {
+        // call python API exposed via pywebview
+        // expected response: { ok: true, title: "..." } or { ok: false, error: "..." }
+        const res = await pywebview.api.fetch_title(url);
+
+        if (res && res.ok) {
+          resultDiv.innerText = `Title: ${res.title || '(no title found)'}`;
+        } else {
+          const errMsg = res && res.error ? res.error : JSON.stringify(res);
+          resultDiv.innerText = `Error fetching title: ${errMsg}`;
+        }
+      } catch (err) {
+        console.error('Unexpected fetch_title error:', err);
+        resultDiv.innerText = 'Unexpected error: ' + (err && err.message ? err.message : String(err));
+      } finally {
+        fetchBtn.disabled = false;
+        urlInput.disabled = false;
+      }
+    }
+
+    fetchBtn.addEventListener('click', fetchTitle);
+
+    // Support pressing Enter in the input
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        fetchTitle();
+      }
+    });
+  </script>
 </body>
 </html>
