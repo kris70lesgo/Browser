@@ -23,6 +23,7 @@ class PlaywrightManager:
         self.pw = None
         self.browser = None
         self.context = None
+        self.page = None  # Add persistent page
         self.blocklist = set()
 
     def start(self, wait_timeout: float = 10.0):
@@ -51,8 +52,13 @@ class PlaywrightManager:
         self.browser = await self.pw.chromium.launch(headless=self.headless)
         self.context = await self.browser.new_context(accept_downloads=True)
         await self.context.route("**/*", self._route_handler)
+        # Create persistent page for navigation
+        self.page = await self.context.new_page()
 
     async def _shutdown(self):
+        if self.page:
+            await self.page.close()
+            self.page = None
         if self.context:
             await self.context.close()
             self.context = None
@@ -72,27 +78,93 @@ class PlaywrightManager:
             await route.continue_()
 
     # ----------------- sync wrappers -----------------
-    def get_title(self, url: str, timeout: int = 15) -> str:
-        """Synchronously fetch the page title (schedules coroutine on internal loop)."""
+    def navigate(self, url: str, timeout: int = 15) -> str:
+        """Navigate to a URL"""
+        if not self.loop:
+            raise RuntimeError("PlaywrightManager not started. Call start() first.")
+        fut = asyncio.run_coroutine_threadsafe(self._navigate(url, timeout), self.loop)
+        return fut.result(timeout=timeout + 5)
+
+    async def _navigate(self, url: str, timeout: int = 15):
+        if not self.page:
+            raise RuntimeError("Page not initialized")
+        await self.page.goto(url, timeout=timeout * 1000)
+        await self.page.wait_for_load_state("load", timeout=timeout * 1000)
+
+    def go_back(self, timeout: int = 15):
+        """Go back in browser history"""
+        if not self.loop:
+            raise RuntimeError("PlaywrightManager not started. Call start() first.")
+        fut = asyncio.run_coroutine_threadsafe(self._go_back(timeout), self.loop)
+        return fut.result(timeout=timeout + 5)
+
+    async def _go_back(self, timeout: int = 15):
+        if not self.page:
+            raise RuntimeError("Page not initialized")
+        await self.page.go_back(timeout=timeout * 1000)
+
+    def go_forward(self, timeout: int = 15):
+        """Go forward in browser history"""
+        if not self.loop:
+            raise RuntimeError("PlaywrightManager not started. Call start() first.")
+        fut = asyncio.run_coroutine_threadsafe(self._go_forward(timeout), self.loop)
+        return fut.result(timeout=timeout + 5)
+
+    async def _go_forward(self, timeout: int = 15):
+        if not self.page:
+            raise RuntimeError("Page not initialized")
+        await self.page.go_forward(timeout=timeout * 1000)
+
+    def reload(self, timeout: int = 15):
+        """Reload the current page"""
+        if not self.loop:
+            raise RuntimeError("PlaywrightManager not started. Call start() first.")
+        fut = asyncio.run_coroutine_threadsafe(self._reload(timeout), self.loop)
+        return fut.result(timeout=timeout + 5)
+
+    async def _reload(self, timeout: int = 15):
+        if not self.page:
+            raise RuntimeError("Page not initialized")
+        await self.page.reload(timeout=timeout * 1000)
+
+    def get_current_url(self) -> str:
+        """Get the current URL"""
+        if not self.loop:
+            raise RuntimeError("PlaywrightManager not started. Call start() first.")
+        fut = asyncio.run_coroutine_threadsafe(self._get_current_url(), self.loop)
+        return fut.result(timeout=10)
+
+    async def _get_current_url(self) -> str:
+        if not self.page:
+            raise RuntimeError("Page not initialized")
+        return self.page.url
+
+    def get_title(self, url: str = None, timeout: int = 15) -> str:
+        """Get page title. If url provided, navigate first, otherwise get current title."""
         if not self.loop:
             raise RuntimeError("PlaywrightManager not started. Call start() first.")
         fut = asyncio.run_coroutine_threadsafe(self._get_title(url, timeout), self.loop)
         return fut.result(timeout=timeout + 5)
 
-    async def _get_title(self, url: str, timeout: int = 15) -> str:
-        page = await self.context.new_page()
-        try:
-            # navigate with timeout in milliseconds
-            await page.goto(url, timeout=timeout * 1000)
-            # try to ensure title is ready
+    async def _get_title(self, url: str = None, timeout: int = 15) -> str:
+        if url:
+            # Legacy behavior - create temporary page for getting title
+            page = await self.context.new_page()
             try:
-                await page.wait_for_load_state("load", timeout=timeout * 1000)
-            except Exception:
-                pass
-            title = await page.title()
-            return title or ""
-        finally:
-            await page.close()
+                await page.goto(url, timeout=timeout * 1000)
+                try:
+                    await page.wait_for_load_state("load", timeout=timeout * 1000)
+                except Exception:
+                    pass
+                title = await page.title()
+                return title or ""
+            finally:
+                await page.close()
+        else:
+            # Get title from persistent page
+            if not self.page:
+                raise RuntimeError("Page not initialized")
+            return await self.page.title()
 
     def add_block_rule(self, substr: str):
         self.blocklist.add(substr)

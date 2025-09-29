@@ -1,56 +1,118 @@
 # app.py
-import os
-import json
 import webview
-from datetime import datetime
+import threading
+import time
+from urllib.parse import urlparse
 
-# import your manager (make sure playwright_manager.py is in project root or python path)
+# Import your Playwright manager
 from playwright_manager import PlaywrightManager
 
-# Start Playwright manager (runs its own event loop in a background thread)
-pm = PlaywrightManager(headless=True)
-pm.start()  # this should return quickly; PlaywrightManager should set up its event loop in background
+# ---------- Global browser manager ----------
+browser_manager = None
+current_url = "https://google.com"
 
-# Simple API exposed to JS
+def initialize_browser():
+    """Initialize Playwright browser in a separate thread"""
+    global browser_manager
+    browser_manager = PlaywrightManager(headless=False)  # Set to False to show browser
+    browser_manager.start()
+    browser_manager.navigate("https://google.com")
+
+def normalize_url(url):
+    """Add https:// if no protocol specified"""
+    if not url.startswith(('http://', 'https://')):
+        return 'https://' + url
+    return url
+
+# ---------- API exposed to the UI ----------
 class API:
-    def fetch_title(self, url):
-        """
-        Called from JS: await pywebview.api.fetch_title(url)
-        Returns a JSON-serializable dict so frontend can easily handle errors.
-        """
+    def navigate(self, url):
+        """Navigate to a URL using Playwright"""
+        global current_url
         try:
-            # Use PlaywrightManager's synchronous wrapper which schedules work on the background loop
-            title = pm.get_title(url, timeout=15)
-            return {"ok": True, "title": title}
+            if not browser_manager:
+                return {"success": False, "error": "Browser not initialized"}
+            
+            normalized_url = normalize_url(url.strip())
+            current_url = normalized_url
+            
+            # Navigate using Playwright
+            browser_manager.navigate(normalized_url)
+            
+            return {"success": True, "url": normalized_url}
         except Exception as e:
-            # include error string for quick debugging in frontend
-            return {"ok": False, "error": str(e)}
+            return {"success": False, "error": str(e)}
+    
+    def go_back(self):
+        """Go back in browser history"""
+        try:
+            if not browser_manager:
+                return {"success": False, "error": "Browser not initialized"}
+            
+            browser_manager.go_back()
+            return {"success": True}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+    
+    def go_forward(self):
+        """Go forward in browser history"""
+        try:
+            if not browser_manager:
+                return {"success": False, "error": "Browser not initialized"}
+            
+            browser_manager.go_forward()
+            return {"success": True}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+    
+    def reload(self):
+        """Reload current page"""
+        try:
+            if not browser_manager:
+                return {"success": False, "error": "Browser not initialized"}
+            
+            browser_manager.reload()
+            return {"success": True}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+    
+    def get_current_url(self):
+        """Get the current URL"""
+        try:
+            if not browser_manager:
+                return {"success": False, "error": "Browser not initialized"}
+            
+            url = browser_manager.get_current_url()
+            return {"success": True, "url": url}
+        except Exception as e:
+            return {"success": False, "error": str(e), "url": current_url}
+    
+    def get_title(self):
+        """Get current page title"""
+        try:
+            if not browser_manager:
+                return {"success": False, "error": "Browser not initialized"}
+            
+            title = browser_manager.get_title()  # No URL parameter = get current page title
+            return {"success": True, "title": title}
+        except Exception as e:
+            return {"success": False, "error": str(e), "title": "Page Title"}
 
     def ping(self):
-        return {"ok": True, "time": datetime.utcnow().isoformat()}
+        return {"ok": True, "message": "Browser is running"}
+
+
 
 if __name__ == "__main__":
-    # compute file:// absolute path to your index.html inside templates/
-    index_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "templates", "index.html"))
-    index_url = f"file://{index_path}"
-
-    api = API()
+    # Initialize the browser in a separate thread
+    threading.Thread(target=initialize_browser, daemon=True).start()
+    
     window = webview.create_window(
-        "Browser wrapper",
-        url=index_url,
-        js_api=api,
-        width=1000,
-        height=700,
-        resizable=True
+        "MyBrowser",
+        url="templates/index.html",  # Load your HTML interface
+        width=1200,
+        height=800,
+        resizable=True,
+        js_api=API()  # Expose the API to JavaScript
     )
-
-    try:
-        # This call blocks until the window closes
-        webview.start(debug=True)
-    finally:
-        # clean shutdown of Playwright background loop/resources
-        try:
-            pm.stop()
-        except Exception:
-            # swallow errors on shutdown, but you can log if needed
-            pass
+    webview.start(debug=True)

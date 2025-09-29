@@ -1,79 +1,236 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html>
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Browser Wrapper App</title>
+  <title>MyBrowser - Real Browser Control</title>
   <style>
-    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial; padding: 20px; }
-    #result { margin-top: 12px; white-space: pre-wrap; }
-    input { width: 70%; padding: 8px; margin-right: 8px; }
-    button { padding: 8px 12px; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      background: #f5f5f5;
+    }
+    #nav {
+      background: #333;
+      color: white;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #nav input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 4px;
+      border: none;
+      font-size: 14px;
+    }
+    #nav button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #555;
+      color: white;
+      font-size: 14px;
+    }
+    #nav button:hover {
+      background: #666;
+    }
+    #nav button:active {
+      background: #444;
+    }
+    #status {
+      background: #e8f5e8;
+      border: 1px solid #4caf50;
+      color: #2e7d32;
+      padding: 15px;
+      margin: 10px;
+      border-radius: 4px;
+      text-align: center;
+    }
+    .error-status {
+      background: #ffebee !important;
+      border-color: #f44336 !important;
+      color: #c62828 !important;
+    }
+    .success-status {
+      background: #e8f5e8 !important;
+      border-color: #4caf50 !important;
+      color: #2e7d32 !important;
+    }
+    #info {
+      flex: 1;
+      padding: 20px;
+      text-align: center;
+      color: #666;
+    }
+    #info h2 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+    #info p {
+      margin: 10px 0;
+      line-height: 1.5;
+    }
+    .feature {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
   </style>
 </head>
 <body>
-  <h1>Browser Wrapper App</h1>
+  <div id="nav">
+    <button onclick="goBack()">⬅ Back</button>
+    <button onclick="goForward()">➡ Forward</button>
+    <button onclick="reloadPage()">⟳ Reload</button>
+    <input type="text" id="urlInput" placeholder="Enter any URL (google.com, youtube.com, etc.)" value="https://google.com">
+    <button onclick="navigate()" style="background: #007acc;">🌐 Go</button>
+    <button onclick="getInfo()">ℹ️ Get Info</button>
+  </div>
+  
+  <div id="status">
+    🎉 <strong>Real Browser Control Active!</strong> Your Playwright browser is running in the background.
+  </div>
 
-  <input type="text" id="urlInput" placeholder="https://example.com" value="https://example.com" />
-  <button id="fetchBtn">Fetch Title</button>
+  <div id="info">
+    <h2>🚀 Browser Automation Control Panel</h2>
+    
+    <div class="feature">
+      <h3>✅ Access ANY Website</h3>
+      <p>Unlike iframe-based browsers, this controls a <strong>real browser instance</strong> using Playwright.</p>
+      <p><strong>Google, YouTube, Facebook, Banking sites</strong> - Everything works!</p>
+    </div>
 
-  <div id="result" aria-live="polite"></div>
+    <div class="feature">
+      <h3>🎮 How to Use</h3>
+      <p>1. <strong>Enter any URL</strong> in the address bar above</p>
+      <p>2. <strong>Click "Go"</strong> - A real browser window will open</p>
+      <p>3. <strong>Use navigation buttons</strong> - Back, Forward, Reload all work</p>
+      <p>4. <strong>Click "Get Info"</strong> to see current page details</p>
+    </div>
+
+    <div class="feature">
+      <h3>🌟 Try These Popular Sites</h3>
+      <p>
+        <button onclick="quickNav('https://google.com')" style="margin: 5px; padding: 8px 15px; border: none; background: #4285f4; color: white; border-radius: 4px; cursor: pointer;">Google</button>
+        <button onclick="quickNav('https://youtube.com')" style="margin: 5px; padding: 8px 15px; border: none; background: #ff0000; color: white; border-radius: 4px; cursor: pointer;">YouTube</button>
+        <button onclick="quickNav('https://github.com')" style="margin: 5px; padding: 8px 15px; border: none; background: #24292e; color: white; border-radius: 4px; cursor: pointer;">GitHub</button>
+        <button onclick="quickNav('https://stackoverflow.com')" style="margin: 5px; padding: 8px 15px; border: none; background: #f48024; color: white; border-radius: 4px; cursor: pointer;">Stack Overflow</button>
+      </p>
+    </div>
+
+    <div class="feature" id="page-info" style="display: none;">
+      <h3>📄 Current Page Info</h3>
+      <p id="current-url"><strong>URL:</strong> Loading...</p>
+      <p id="current-title"><strong>Title:</strong> Loading...</p>
+    </div>
+  </div>
 
   <script>
     const urlInput = document.getElementById('urlInput');
-    const fetchBtn = document.getElementById('fetchBtn');
-    const resultDiv = document.getElementById('result');
+    const pageInfo = document.getElementById('page-info');
+    const currentUrl = document.getElementById('current-url');
+    const currentTitle = document.getElementById('current-title');
 
-    // normalize simple inputs like "example.com" -> "https://example.com"
-    function normalizeUrl(raw) {
-      if (!raw) return '';
-      raw = raw.trim();
-      if (!/^https?:\/\//i.test(raw)) {
-        raw = 'https://' + raw;
-      }
-      return raw;
-    }
-
-    async function fetchTitle() {
-      const raw = urlInput.value || '';
-      const url = normalizeUrl(raw);
-
-      if (!url) {
-        resultDiv.innerText = 'Please enter a URL';
-        return;
-      }
-
-      // disable UI while fetching
-      fetchBtn.disabled = true;
-      urlInput.disabled = true;
-      resultDiv.innerText = 'Fetching title…';
+    async function navigate() {
+      const url = urlInput.value.trim();
+      if (!url) return;
 
       try {
-        // call python API exposed via pywebview
-        // expected response: { ok: true, title: "..." } or { ok: false, error: "..." }
-        const res = await pywebview.api.fetch_title(url);
-
-        if (res && res.ok) {
-          resultDiv.innerText = `Title: ${res.title || '(no title found)'}`;
+        const result = await pywebview.api.navigate(url);
+        if (result.success) {
+          showMessage(`✅ Navigated to: ${result.url}`, 'success');
         } else {
-          const errMsg = res && res.error ? res.error : JSON.stringify(res);
-          resultDiv.innerText = `Error fetching title: ${errMsg}`;
+          showMessage(`❌ Navigation failed: ${result.error}`, 'error');
         }
-      } catch (err) {
-        console.error('Unexpected fetch_title error:', err);
-        resultDiv.innerText = 'Unexpected error: ' + (err && err.message ? err.message : String(err));
-      } finally {
-        fetchBtn.disabled = false;
-        urlInput.disabled = false;
+      } catch (error) {
+        showMessage(`❌ Error: ${error}`, 'error');
       }
     }
 
-    fetchBtn.addEventListener('click', fetchTitle);
+    async function goBack() {
+      try {
+        const result = await pywebview.api.go_back();
+        if (result.success) {
+          showMessage('✅ Went back', 'success');
+        } else {
+          showMessage(`❌ Can't go back: ${result.error}`, 'error');
+        }
+      } catch (error) {
+        showMessage(`❌ Error: ${error}`, 'error');
+      }
+    }
 
-    // Support pressing Enter in the input
-    urlInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        fetchTitle();
+    async function goForward() {
+      try {
+        const result = await pywebview.api.go_forward();
+        if (result.success) {
+          showMessage('✅ Went forward', 'success');
+        } else {
+          showMessage(`❌ Can't go forward: ${result.error}`, 'error');
+        }
+      } catch (error) {
+        showMessage(`❌ Error: ${error}`, 'error');
+      }
+    }
+
+    async function reloadPage() {
+      try {
+        const result = await pywebview.api.reload();
+        if (result.success) {
+          showMessage('✅ Page reloaded', 'success');
+        } else {
+          showMessage(`❌ Reload failed: ${result.error}`, 'error');
+        }
+      } catch (error) {
+        showMessage(`❌ Error: ${error}`, 'error');
+      }
+    }
+
+    async function getInfo() {
+      try {
+        const [urlResult, titleResult] = await Promise.all([
+          pywebview.api.get_current_url(),
+          pywebview.api.get_title()
+        ]);
+
+        pageInfo.style.display = 'block';
+        currentUrl.innerHTML = `<strong>URL:</strong> ${urlResult.success ? urlResult.url : 'Unknown'}`;
+        currentTitle.innerHTML = `<strong>Title:</strong> ${titleResult.success ? titleResult.title : 'Unknown'}`;
+        
+        pageInfo.scrollIntoView({ behavior: 'smooth' });
+      } catch (error) {
+        showMessage(`❌ Failed to get page info: ${error}`, 'error');
+      }
+    }
+
+    function quickNav(url) {
+      urlInput.value = url;
+      navigate();
+    }
+
+    function showMessage(message, type) {
+      const status = document.getElementById('status');
+      status.innerHTML = message;
+      status.className = type === 'error' ? 'error-status' : 'success-status';
+      
+      // Reset after 3 seconds
+      setTimeout(() => {
+        status.innerHTML = '🎉 <strong>Real Browser Control Active!</strong> Your Playwright browser is running in the background.';
+        status.className = '';
+      }, 3000);
+    }
+
+    // Allow Enter key in URL input
+    urlInput.addEventListener('keypress', function(event) {
+      if (event.key === 'Enter') {
+        navigate();
       }
     });
   </script>
