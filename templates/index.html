@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>MyBrowser - Real Browser Control</title>
+  <title>MyBrowser - Unified Interface</title>
   <style>
     body {
       margin: 0;
@@ -18,6 +18,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
     #nav input {
       flex: 1;
@@ -45,10 +46,11 @@
       background: #e8f5e8;
       border: 1px solid #4caf50;
       color: #2e7d32;
-      padding: 15px;
-      margin: 10px;
-      border-radius: 4px;
+      padding: 8px 15px;
+      margin: 0;
       text-align: center;
+      font-size: 14px;
+      flex-shrink: 0;
     }
     .error-status {
       background: #ffebee !important;
@@ -60,27 +62,47 @@
       border-color: #4caf50 !important;
       color: #2e7d32 !important;
     }
-    #info {
+    #content-area {
       flex: 1;
-      padding: 20px;
-      text-align: center;
-      color: #666;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
-    #info h2 {
-      color: #333;
-      margin-bottom: 10px;
-    }
-    #info p {
-      margin: 10px 0;
-      line-height: 1.5;
-    }
-    .feature {
+    #page-content {
+      flex: 1;
+      overflow: auto;
       background: white;
-      border: 1px solid #ddd;
+      border: none;
+      width: 100%;
+      height: 100%;
+    }
+    #loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.3);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    #loading-content {
+      background: white;
+      padding: 20px;
       border-radius: 8px;
-      padding: 15px;
-      margin: 10px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    .quick-nav {
+      display: flex;
+      gap: 4px;
+      margin-left: 10px;
+    }
+    .quick-nav button {
+      background: #007acc !important;
+      font-size: 12px !important;
+      padding: 6px 8px !important;
     }
   </style>
 </head>
@@ -89,108 +111,175 @@
     <button onclick="goBack()">⬅ Back</button>
     <button onclick="goForward()">➡ Forward</button>
     <button onclick="reloadPage()">⟳ Reload</button>
-    <input type="text" id="urlInput" placeholder="Enter any URL (google.com, youtube.com, etc.)" value="https://google.com">
+    <input type="text" id="urlInput" placeholder="Enter any URL (google.com, youtube.com, etc.)" value="https://example.com">
     <button onclick="navigate()" style="background: #007acc;">🌐 Go</button>
     <button onclick="getInfo()">ℹ️ Get Info</button>
+    
+    <div class="quick-nav">
+      <button onclick="quickNav('https://google.com')">Google</button>
+      <button onclick="quickNav('https://youtube.com')">YouTube</button>
+      <button onclick="quickNav('https://github.com')">GitHub</button>
+    </div>
   </div>
   
   <div id="status">
-    🎉 <strong>Real Browser Control Active!</strong> Your Playwright browser is running in the background.
+    🎉 <strong>Unified Browser Interface!</strong> Single window with embedded content.
   </div>
 
-  <div id="info">
-    <h2>🚀 Browser Automation Control Panel</h2>
-    
-    <div class="feature">
-      <h3>✅ Access ANY Website</h3>
-      <p>Unlike iframe-based browsers, this controls a <strong>real browser instance</strong> using Playwright.</p>
-      <p><strong>Google, YouTube, Facebook, Banking sites</strong> - Everything works!</p>
+  <div id="content-area">
+    <iframe id="page-content" src="about:blank" style="display: none;"></iframe>
+    <div id="page-image" style="display: none; text-align: center; background: white; overflow: auto; flex: 1;">
+      <img id="page-screenshot" style="max-width: 100%; height: auto; border: 1px solid #ddd; margin: 10px;">
+      <p id="page-url" style="margin: 10px; color: #666; font-size: 14px; background: #f5f5f5; padding: 8px; border-radius: 4px;"></p>
     </div>
+  </div>
 
-    <div class="feature">
-      <h3>🎮 How to Use</h3>
-      <p>1. <strong>Enter any URL</strong> in the address bar above</p>
-      <p>2. <strong>Click "Go"</strong> - A real browser window will open</p>
-      <p>3. <strong>Use navigation buttons</strong> - Back, Forward, Reload all work</p>
-      <p>4. <strong>Click "Get Info"</strong> to see current page details</p>
-    </div>
-
-    <div class="feature">
-      <h3>🌟 Try These Popular Sites</h3>
-      <p>
-        <button onclick="quickNav('https://google.com')" style="margin: 5px; padding: 8px 15px; border: none; background: #4285f4; color: white; border-radius: 4px; cursor: pointer;">Google</button>
-        <button onclick="quickNav('https://youtube.com')" style="margin: 5px; padding: 8px 15px; border: none; background: #ff0000; color: white; border-radius: 4px; cursor: pointer;">YouTube</button>
-        <button onclick="quickNav('https://github.com')" style="margin: 5px; padding: 8px 15px; border: none; background: #24292e; color: white; border-radius: 4px; cursor: pointer;">GitHub</button>
-        <button onclick="quickNav('https://stackoverflow.com')" style="margin: 5px; padding: 8px 15px; border: none; background: #f48024; color: white; border-radius: 4px; cursor: pointer;">Stack Overflow</button>
-      </p>
-    </div>
-
-    <div class="feature" id="page-info" style="display: none;">
-      <h3>📄 Current Page Info</h3>
-      <p id="current-url"><strong>URL:</strong> Loading...</p>
-      <p id="current-title"><strong>Title:</strong> Loading...</p>
+  <div id="loading-overlay">
+    <div id="loading-content">
+      <p>🌐 Loading page...</p>
+      <p>Please wait while we fetch the content.</p>
     </div>
   </div>
 
   <script>
     const urlInput = document.getElementById('urlInput');
-    const pageInfo = document.getElementById('page-info');
-    const currentUrl = document.getElementById('current-url');
-    const currentTitle = document.getElementById('current-title');
+    const pageContent = document.getElementById('page-content');
+    const pageImage = document.getElementById('page-image');
+    const pageScreenshot = document.getElementById('page-screenshot');
+    const pageUrlDisplay = document.getElementById('page-url');
+    const loadingOverlay = document.getElementById('loading-overlay');
 
     async function navigate() {
       const url = urlInput.value.trim();
-      if (!url) return;
+      if (!url) {
+        showMessage("Please enter a URL", "error");
+        return;
+      }
 
+      showLoading(true);
       try {
         const result = await pywebview.api.navigate(url);
         if (result.success) {
-          showMessage(`✅ Navigated to: ${result.url}`, 'success');
+          showMessage(`✅ Navigated to ${result.url}`, "success");
+          await loadPageContent();
         } else {
-          showMessage(`❌ Navigation failed: ${result.error}`, 'error');
+          showMessage(`❌ Navigation failed: ${result.error}`, "error");
         }
       } catch (error) {
-        showMessage(`❌ Error: ${error}`, 'error');
+        showMessage(`❌ Error: ${error}`, "error");
+      }
+      showLoading(false);
+    }
+
+    async function loadPageContent() {
+      try {
+        // Show specific loading message for screenshots
+        const currentUrl = urlInput.value.toLowerCase();
+        const isScreenshotSite = ['google.com', 'youtube.com', 'chatgpt.com', 'openai.com', 'facebook.com'].some(site => currentUrl.includes(site));
+        
+        if (isScreenshotSite) {
+          showMessage("📸 Capturing page screenshot... (this may take a moment)", "success");
+        }
+        
+        const result = await pywebview.api.get_page_content();
+        
+        if (result.success) {
+          if (result.type === "html") {
+            // Show HTML content in iframe
+            showMessage("📄 Displaying interactive content", "success");
+            pageImage.style.display = 'none';
+            pageContent.style.display = 'block';
+            
+            const blob = new Blob([result.content], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            pageContent.src = url;
+          } else if (result.type === "image") {
+            // Show screenshot
+            showMessage("📸 Page screenshot captured successfully!", "success");
+            pageContent.style.display = 'none';
+            pageImage.style.display = 'flex';
+            pageImage.style.flexDirection = 'column';
+            
+            pageScreenshot.src = 'data:image/png;base64,' + result.content;
+            pageUrlDisplay.textContent = '📸 Screenshot of: ' + result.url;
+            
+            // Add click-to-reload functionality for screenshots
+            pageScreenshot.style.cursor = 'pointer';
+            pageScreenshot.title = 'Click to refresh screenshot';
+            pageScreenshot.onclick = () => {
+              showMessage("📸 Refreshing screenshot...", "success");
+              setTimeout(loadPageContent, 100);
+            };
+          }
+        } else {
+          pageContent.style.display = 'block';
+          pageImage.style.display = 'none';
+          pageContent.srcdoc = `<div style="padding: 20px; text-align: center; color: #d32f2f;">
+            <h3>❌ Failed to Load Page</h3>
+            <p>${result.error}</p>
+            <p style="color: #666; font-size: 14px;">Try refreshing or visiting a different website.</p>
+            <button onclick="parent.location.reload()" style="margin-top: 10px; padding: 8px 16px; background: #1976d2; color: white; border: none; border-radius: 4px; cursor: pointer;">Retry</button>
+          </div>`;
+        }
+      } catch (error) {
+        pageContent.style.display = 'block';
+        pageImage.style.display = 'none';
+        pageContent.srcdoc = `<div style="padding: 20px; text-align: center; color: #d32f2f;">
+          <h3>❌ Error Loading Content</h3>
+          <p>${error}</p>
+          <button onclick="parent.location.reload()" style="margin-top: 10px; padding: 8px 16px; background: #1976d2; color: white; border: none; border-radius: 4px; cursor: pointer;">Retry</button>
+        </div>`;
       }
     }
 
     async function goBack() {
+      showLoading(true);
       try {
         const result = await pywebview.api.go_back();
         if (result.success) {
-          showMessage('✅ Went back', 'success');
+          showMessage("⬅ Went back", "success");
+          await loadPageContent();
+          await updateUrlFromCurrent();
         } else {
-          showMessage(`❌ Can't go back: ${result.error}`, 'error');
+          showMessage(`❌ Go back failed: ${result.error}`, "error");
         }
       } catch (error) {
-        showMessage(`❌ Error: ${error}`, 'error');
+        showMessage(`❌ Error: ${error}`, "error");
       }
+      showLoading(false);
     }
 
     async function goForward() {
+      showLoading(true);
       try {
         const result = await pywebview.api.go_forward();
         if (result.success) {
-          showMessage('✅ Went forward', 'success');
+          showMessage("➡ Went forward", "success");
+          await loadPageContent();
+          await updateUrlFromCurrent();
         } else {
-          showMessage(`❌ Can't go forward: ${result.error}`, 'error');
+          showMessage(`❌ Go forward failed: ${result.error}`, "error");
         }
       } catch (error) {
-        showMessage(`❌ Error: ${error}`, 'error');
+        showMessage(`❌ Error: ${error}`, "error");
       }
+      showLoading(false);
     }
 
     async function reloadPage() {
+      showLoading(true);
       try {
         const result = await pywebview.api.reload();
         if (result.success) {
-          showMessage('✅ Page reloaded', 'success');
+          showMessage("⟳ Page reloaded", "success");
+          await loadPageContent();
         } else {
-          showMessage(`❌ Reload failed: ${result.error}`, 'error');
+          showMessage(`❌ Reload failed: ${result.error}`, "error");
         }
       } catch (error) {
-        showMessage(`❌ Error: ${error}`, 'error');
+        showMessage(`❌ Error: ${error}`, "error");
       }
+      showLoading(false);
     }
 
     async function getInfo() {
@@ -200,13 +289,28 @@
           pywebview.api.get_title()
         ]);
 
-        pageInfo.style.display = 'block';
-        currentUrl.innerHTML = `<strong>URL:</strong> ${urlResult.success ? urlResult.url : 'Unknown'}`;
-        currentTitle.innerHTML = `<strong>Title:</strong> ${titleResult.success ? titleResult.title : 'Unknown'}`;
-        
-        pageInfo.scrollIntoView({ behavior: 'smooth' });
+        let message = "📊 Page Info:\n";
+        if (urlResult.success) {
+          message += `URL: ${urlResult.url}\n`;
+        }
+        if (titleResult.success) {
+          message += `Title: ${titleResult.title}`;
+        }
+
+        alert(message);
       } catch (error) {
-        showMessage(`❌ Failed to get page info: ${error}`, 'error');
+        showMessage(`❌ Error getting info: ${error}`, "error");
+      }
+    }
+
+    async function updateUrlFromCurrent() {
+      try {
+        const result = await pywebview.api.get_current_url();
+        if (result.success) {
+          urlInput.value = result.url;
+        }
+      } catch (error) {
+        console.error("Failed to update URL:", error);
       }
     }
 
@@ -217,14 +321,17 @@
 
     function showMessage(message, type) {
       const status = document.getElementById('status');
-      status.innerHTML = message;
+      status.textContent = message;
       status.className = type === 'error' ? 'error-status' : 'success-status';
       
-      // Reset after 3 seconds
       setTimeout(() => {
-        status.innerHTML = '🎉 <strong>Real Browser Control Active!</strong> Your Playwright browser is running in the background.';
+        status.textContent = "🎉 Unified Browser Interface! Single window with embedded content.";
         status.className = '';
       }, 3000);
+    }
+
+    function showLoading(show) {
+      loadingOverlay.style.display = show ? 'flex' : 'none';
     }
 
     // Allow Enter key in URL input
@@ -233,6 +340,11 @@
         navigate();
       }
     });
+
+    // Show ready message
+    setTimeout(() => {
+      showMessage("🚀 Browser ready! Enter a URL and click Go to start browsing.", "success");
+    }, 1000);
   </script>
 </body>
 </html>

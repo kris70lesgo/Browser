@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Browser</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Custom Title Bar -->
+    <div class="title-bar">
+        <div class="title-bar-left">
+            <img src="../assets/icon.png" alt="Browser" class="app-icon">
+            <span class="app-title">Unified Browser</span>
+        </div>
+        <div class="title-bar-right">
+            <button class="title-button" id="minimize-btn">🗕</button>
+            <button class="title-button" id="maximize-btn">🗖</button>
+            <button class="title-button close" id="close-btn">✕</button>
+        </div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <div class="nav-bar">
+        <div class="nav-controls">
+            <button class="nav-btn" id="back-btn" title="Back">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.42-1.41L7.83 13H20v-2z"/>
+                </svg>
+            </button>
+            <button class="nav-btn" id="forward-btn" title="Forward">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+                </svg>
+            </button>
+            <button class="nav-btn" id="refresh-btn" title="Refresh">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="url-bar">
+            <input type="text" id="url-input" placeholder="Enter URL or search..." />
+            <button class="go-btn" id="go-btn">Go</button>
+        </div>
+
+        <div class="tools">
+            <button class="tool-btn" id="bookmark-btn" title="Bookmark this page">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+                </svg>
+            </button>
+            <button class="tool-btn" id="history-btn" title="History">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
+                </svg>
+            </button>
+            <button class="tool-btn" id="customize-btn" title="Customize">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+        <div class="status-left">
+            <span class="status-indicator" id="backend-status">⚡ Backend: <span id="backend-text">Connecting...</span></span>
+            <span class="page-info" id="page-info">Ready</span>
+        </div>
+        <div class="status-right">
+            <span class="loading-spinner" id="loading-spinner" style="display: none;">⟳</span>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="content-area">
+        <!-- Content Display -->
+        <div class="browser-content" id="browser-content">
+            <div class="welcome-screen" id="welcome-screen">
+                <div class="welcome-content">
+                    <h1>🌐 Unified Browser</h1>
+                    <p>Your modern browser with unlimited customization</p>
+                    <div class="quick-actions">
+                        <button class="quick-btn" onclick="navigateToUrl('https://google.com')">Google</button>
+                        <button class="quick-btn" onclick="navigateToUrl('https://github.com')">GitHub</button>
+                        <button class="quick-btn" onclick="navigateToUrl('https://stackoverflow.com')">Stack Overflow</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Iframe for compatible content -->
+            <iframe id="content-frame" style="display: none;"></iframe>
+            
+            <!-- Screenshot display for problematic sites -->
+            <div class="screenshot-container" id="screenshot-container" style="display: none;">
+                <img id="screenshot-img" alt="Page Screenshot" />
+                <div class="screenshot-overlay">
+                    <p>📷 Screenshot Mode - Site doesn't support iframe embedding</p>
+                    <button class="screenshot-refresh" onclick="refreshPage()">Refresh Screenshot</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar (initially hidden) -->
+        <div class="sidebar" id="sidebar" style="display: none;">
+            <div class="sidebar-header">
+                <h3 id="sidebar-title">Panel</h3>
+                <button class="close-sidebar" id="close-sidebar">✕</button>
+            </div>
+            <div class="sidebar-content" id="sidebar-content">
+                <!-- Dynamic content based on selected tool -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Customization Modal -->
+    <div class="modal" id="customize-modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Customize Browser</h3>
+                <button class="close-modal" id="close-customize-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="customize-tabs">
+                    <button class="tab-btn active" data-tab="css">Custom CSS</button>
+                    <button class="tab-btn" data-tab="js">Custom JS</button>
+                    <button class="tab-btn" data-tab="settings">Settings</button>
+                </div>
+                
+                <div class="tab-content">
+                    <div class="tab-panel active" id="css-panel">
+                        <textarea id="custom-css" placeholder="Enter custom CSS..."></textarea>
+                        <button class="apply-btn" id="apply-css">Apply CSS</button>
+                    </div>
+                    
+                    <div class="tab-panel" id="js-panel">
+                        <textarea id="custom-js" placeholder="Enter custom JavaScript..."></textarea>
+                        <button class="apply-btn" id="apply-js">Apply JS</button>
+                    </div>
+                    
+                    <div class="tab-panel" id="settings-panel">
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="ad-blocker-toggle">
+                                Enable Ad Blocker
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
