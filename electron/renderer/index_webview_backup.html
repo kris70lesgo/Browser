@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Unified Browser</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1e1e1e;
+            color: #ffffff;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            grid-template-areas: 
+                "nav"
+                "content" 
+                "status";
+        }
+
+        #nav-bar {
+            grid-area: nav;
+            background: #2d2d2d;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid #404040;
+        }
+
+        .nav-button {
+            background: #404040;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        .nav-button:hover {
+            background: #505050;
+        }
+
+        .nav-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #url-input {
+            flex: 1;
+            background: #404040;
+            color: white;
+            border: 1px solid #606060;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        #url-input:focus {
+            outline: none;
+            border-color: #0078d4;
+        }
+
+        #go-button {
+            background: #0078d4;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        #go-button:hover {
+            background: #106ebe;
+        }
+
+        #content-area {
+            grid-area: content;
+            background: #2d2d2d;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #welcome-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #2d2d2d;
+            z-index: 2;
+        }
+
+        webview {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            background: white;
+            z-index: 1;
+            border: none !important;
+            outline: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        #status-bar {
+            grid-area: status;
+            background: #2d2d2d;
+            color: #cccccc;
+            padding: 5px 10px;
+            font-size: 12px;
+            border-top: 1px solid #404040;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .loading {
+            display: none;
+            color: #0078d4;
+        }
+
+        .loading.active {
+            display: inline;
+        }
+
+        .welcome {
+            text-align: center;
+            color: #cccccc;
+            max-width: 600px;
+            padding: 40px;
+        }
+
+        .welcome h1 {
+            margin-bottom: 20px;
+            color: #ffffff;
+            font-size: 2.5rem;
+        }
+
+        .welcome p {
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            margin-right: 20px;
+        }
+
+        .quick-actions {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            background: rgba(0, 120, 212, 0.8);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .quick-btn:hover {
+            background: #0078d4;
+            transform: translateY(-2px);
+        }
+
+        #screenshot-container {
+            width: 100%;
+            height: 100%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: #1e1e1e;
+        }
+
+        #screenshot-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+    <div id="nav-bar">
+        <button class="nav-button" id="back-btn" disabled>⬅ Back</button>
+        <button class="nav-button" id="forward-btn" disabled>➡ Forward</button>
+        <button class="nav-button" id="reload-btn">⟳ Reload</button>
+        <input type="text" id="url-input" placeholder="Enter URL (e.g., google.com)" value="https://google.com">
+        <button id="go-button">🌐 Go</button>
+        <button class="nav-button" id="screenshot-btn">📷 Screenshot</button>
+    </div>
+
+    <div id="content-area">
+        <div id="welcome-screen" class="welcome">
+            <h1>🚀 Unified Browser</h1>
+            <p>Backend Status: <span id="backend-status">Checking...</span></p>
+            <p>Your modern browser with unlimited customization</p>
+            <p>Enter a URL above and click Go to start browsing!</p>
+            
+            <div class="quick-actions">
+                <button class="quick-btn" onclick="quickNavigate('https://google.com')">Google</button>
+                <button class="quick-btn" onclick="quickNavigate('https://github.com')">GitHub</button>
+                <button class="quick-btn" onclick="quickNavigate('https://stackoverflow.com')">Stack Overflow</button>
+                <button class="quick-btn" onclick="quickNavigate('https://youtube.com')">YouTube</button>
+            </div>
+        </div>
+        
+        <webview 
+            id="webview" 
+            partition="persist:browser" 
+            style="display: none;"
+            allowpopups
+            disablewebsecurity
+            webpreferences="allowRunningInsecureContent, javascript=yes">
+        </webview>
+    </div>
+
+    <div id="status-bar">
+        <span>
+            <span class="status-indicator">Status: <span id="status-text">Ready</span></span>
+            <span class="loading" id="loading-indicator">⏳ Loading...</span>
+        </span>
+        <span id="backend-indicator">Backend: Disconnected</span>
+    </div>
+
+    <script>
+        const axios = require('axios');
+        
+        const BACKEND_URL = 'http://localhost:5000';
+
+        class BrowserApp {
+            constructor() {
+                this.urlInput = document.getElementById('url-input');
+                this.goButton = document.getElementById('go-button');
+                this.backButton = document.getElementById('back-btn');
+                this.forwardButton = document.getElementById('forward-btn');
+                this.reloadButton = document.getElementById('reload-btn');
+                this.screenshotButton = document.getElementById('screenshot-btn');
+                this.welcomeScreen = document.getElementById('welcome-screen');
+                this.webview = document.getElementById('webview');
+                this.statusText = document.getElementById('status-text');
+                this.loadingIndicator = document.getElementById('loading-indicator');
+                this.backendIndicator = document.getElementById('backend-indicator');
+                this.backendStatus = document.getElementById('backend-status');
+
+                this.setupEventListeners();
+                this.setupWebviewListeners();
+                this.checkBackendConnection();
+            }
+
+            setupEventListeners() {
+                this.goButton.addEventListener('click', () => this.navigate());
+                this.urlInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.navigate();
+                });
+                this.backButton.addEventListener('click', () => this.goBack());
+                this.forwardButton.addEventListener('click', () => this.goForward());
+                this.screenshotButton.addEventListener('click', () => this.takeScreenshot());
+                this.reloadButton.addEventListener('click', () => this.refresh());
+                
+                // Check backend connection every 5 seconds
+                setInterval(() => this.checkBackendConnection(), 5000);
+            }
+
+            setupWebviewListeners() {
+                // Debug webview events
+                this.webview.addEventListener('dom-ready', () => {
+                    console.log('Webview DOM ready');
+                    this.statusText.textContent = 'Page loaded successfully';
+                });
+
+                this.webview.addEventListener('did-fail-load', (e) => {
+                    console.error('Webview failed to load:', e);
+                    this.statusText.textContent = `Failed to load: ${e.errorDescription}`;
+                });
+
+                // Update URL bar when webview navigates
+                this.webview.addEventListener('did-navigate', (e) => {
+                    console.log('Navigated to:', e.url);
+                    this.urlInput.value = e.url;
+                    this.statusText.textContent = `Loaded: ${e.url}`;
+                    this.updateNavigationButtons();
+                });
+
+                // Handle navigation in new windows
+                this.webview.addEventListener('new-window', (e) => {
+                    this.urlInput.value = e.url;
+                    this.webview.src = e.url;
+                });
+
+                // Show loading indicator
+                this.webview.addEventListener('did-start-loading', () => {
+                    console.log('Started loading');
+                    this.showLoading(true);
+                    this.statusText.textContent = 'Loading...';
+                });
+
+                // Hide loading indicator
+                this.webview.addEventListener('did-stop-loading', () => {
+                    console.log('Stopped loading');
+                    this.showLoading(false);
+                    this.statusText.textContent = 'Ready';
+                });
+
+                // Handle page title
+                this.webview.addEventListener('page-title-updated', (e) => {
+                    console.log('Page title:', e.title);
+                    document.title = `${e.title} - Unified Browser`;
+                });
+            }
+
+            updateNavigationButtons() {
+                this.backButton.disabled = !this.webview.canGoBack();
+                this.forwardButton.disabled = !this.webview.canGoForward();
+            }
+
+            async checkBackendConnection() {
+                try {
+                    const response = await axios.get(`${BACKEND_URL}/api/health`);
+                    if (response.status === 200) {
+                        this.backendIndicator.textContent = 'Backend: Connected ✅';
+                        this.backendIndicator.style.color = '#4CAF50';
+                        this.backendStatus.textContent = 'Connected ✅';
+                        this.backendStatus.style.color = '#4CAF50';
+                    } else {
+                        throw new Error('Backend not responding');
+                    }
+                } catch (error) {
+                    this.backendIndicator.textContent = 'Backend: Disconnected ❌';
+                    this.backendIndicator.style.color = '#f44336';
+                    this.backendStatus.textContent = 'Disconnected ❌';
+                    this.backendStatus.style.color = '#f44336';
+                }
+            }
+
+            navigate() {
+                const url = this.urlInput.value.trim();
+                if (!url) return;
+
+                // Add protocol if missing
+                let fullUrl = url;
+                if (!fullUrl.startsWith('http://') && !fullUrl.startsWith('https://')) {
+                    fullUrl = 'https://' + fullUrl;
+                }
+
+                // Hide welcome screen and show webview
+                this.welcomeScreen.style.display = 'none';
+                this.webview.style.display = 'block';
+
+                // Navigate using webview (fully interactive!)
+                this.webview.src = fullUrl;
+                this.urlInput.value = fullUrl;
+                
+                this.statusText.textContent = `Navigating to ${fullUrl}...`;
+            }
+
+            goBack() {
+                if (this.webview.canGoBack()) {
+                    this.webview.goBack();
+                }
+            }
+
+            goForward() {
+                if (this.webview.canGoForward()) {
+                    this.webview.goForward();
+                }
+            }
+
+            async takeScreenshot() {
+                if (!this.webview || this.webview.style.display === 'none') {
+                    this.statusText.textContent = 'No page loaded to screenshot';
+                    return;
+                }
+
+                try {
+                    // Use Electron's capturePage API
+                    this.webview.capturePage().then(image => {
+                        const dataUrl = image.toDataURL();
+                        // Download the screenshot
+                        const a = document.createElement('a');
+                        a.href = dataUrl;
+                        a.download = `screenshot-${Date.now()}.png`;
+                        a.click();
+                        this.statusText.textContent = 'Screenshot saved!';
+                    });
+                } catch (error) {
+                    this.statusText.textContent = `Screenshot error: ${error.message}`;
+                }
+            }
+
+            refresh() {
+                if (this.webview && this.webview.style.display !== 'none') {
+                    this.webview.reload();
+                    this.statusText.textContent = 'Refreshing page...';
+                }
+            }
+
+            showLoading(show) {
+                this.loadingIndicator.classList.toggle('active', show);
+            }
+        }
+
+        // Global functions
+        window.quickNavigate = function(url) {
+            document.getElementById('url-input').value = url;
+            window.browserApp.navigate();
+        };
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', () => {
+            window.browserApp = new BrowserApp();
+            
+            // Debug webview after initialization
+            setTimeout(() => {
+                console.log('Webview element:', window.browserApp.webview);
+                console.log('Webview partition:', window.browserApp.webview.partition);
+                console.log('Webview src:', window.browserApp.webview.src);
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

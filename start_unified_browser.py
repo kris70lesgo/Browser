@@ -14,39 +14,20 @@ from pathlib import Path
 
 def start_backend():
     """Start the Python backend server"""
-    print("🚀 Starting Python backend...")
+    print("[Backend] Starting Python backend...")
     
-    # Get the correct Python executable
-    python_exe = sys.executable
-    if "venv" in python_exe or "Scripts" in python_exe:
-        # Already in virtual environment
-        cmd = [python_exe, "backend/server.py"]
+    # Use the virtual environment Python
+    venv_python = Path("venv/Scripts/python.exe")
+    if venv_python.exists():
+        python_exe = str(venv_python)
     else:
-        # Try to use virtual environment if it exists
-        venv_python = Path("venv/Scripts/python.exe")
-        if venv_python.exists():
-            cmd = [str(venv_python), "backend/server.py"]
-        else:
-            cmd = [python_exe, "backend/server.py"]
+        python_exe = sys.executable
     
     try:
-        process = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            universal_newlines=True,
-            bufsize=1
-        )
-        
-        # Print backend output
-        for line in iter(process.stdout.readline, ''):
-            print(f"[Backend] {line.strip()}")
-            
+        # Start the backend server
+        subprocess.run([python_exe, "backend/server.py"], cwd=os.getcwd())
     except Exception as e:
-        print(f"❌ Failed to start backend: {e}")
-        return None
-    
-    return process
+        print(f"[Backend] Error: {e}")
 
 def wait_for_backend(timeout=30):
     """Wait for backend to be ready"""
@@ -73,24 +54,21 @@ def start_frontend():
     
     try:
         # Check if npm is available
-        subprocess.run(["npm", "--version"], check=True, capture_output=True)
+        subprocess.run(["npm", "--version"], check=True, capture_output=True, shell=True)
         
         # Start Electron
-        process = subprocess.Popen(
-            ["npm", "start"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            universal_newlines=True
-        )
-        
-        return process
+        subprocess.run(["npm", "start"], cwd=os.getcwd(), shell=True)
         
     except subprocess.CalledProcessError:
-        print("❌ npm not found. Please install Node.js")
-        return None
+        print("❌ npm not found. Please install Node.js from https://nodejs.org/")
+        print("💡 After installing Node.js, run 'npm install' in this directory")
+        return False
     except Exception as e:
         print(f"❌ Failed to start frontend: {e}")
-        return None
+        print("💡 Make sure Node.js is installed and run 'npm install' first")
+        return False
+    
+    return True
 
 def main():
     """Main launcher function"""
@@ -107,24 +85,18 @@ def main():
     # Wait for backend to be ready
     if not wait_for_backend():
         print("❌ Cannot start frontend without backend")
+        print("💡 Check if Python backend dependencies are installed:")
+        print("   pip install -r backend/requirements.txt")
         return 1
     
     # Start frontend
-    frontend_process = start_frontend()
-    if not frontend_process:
+    if not start_frontend():
+        print("❌ Frontend failed to start")
+        print("💡 To fix this:")
+        print("   1. Install Node.js from https://nodejs.org/")
+        print("   2. Run: npm install")
+        print("   3. Run: npm start")
         return 1
-    
-    print("✅ Both backend and frontend started successfully!")
-    print("🎉 Unified Browser is now running")
-    print("\nPress Ctrl+C to stop all processes")
-    
-    try:
-        # Wait for frontend to exit
-        frontend_process.wait()
-    except KeyboardInterrupt:
-        print("\n🛑 Shutting down...")
-        if frontend_process:
-            frontend_process.terminate()
     
     return 0
 

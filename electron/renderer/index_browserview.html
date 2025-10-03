@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Browser</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            background: #1e1e1e;
+            color: #ffffff;
+        }
+
+        /* Navigation Bar - Fixed 60px height */
+        #nav-bar {
+            height: 60px;
+            background: #2d2d2d;
+            border-bottom: 1px solid #404040;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 10px;
+            flex-shrink: 0;
+            z-index: 1000;
+        }
+
+        #nav-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .nav-button {
+            background: #404040;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .nav-button:hover:not(:disabled) {
+            background: #505050;
+        }
+
+        .nav-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #url-container {
+            flex: 1;
+            display: flex;
+            background: #404040;
+            border: 1px solid #606060;
+            border-radius: 4px;
+            overflow: hidden;
+            min-width: 200px;
+        }
+
+        #url-container:focus-within {
+            border-color: #0078d4;
+        }
+
+        #url-input {
+            flex: 1;
+            background: transparent;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        #go-button {
+            background: #0078d4;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        #go-button:hover {
+            background: #106ebe;
+        }
+
+        #quick-access {
+            display: flex;
+            gap: 5px;
+        }
+
+        .quick-button {
+            background: #505050;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .quick-button:hover {
+            background: #606060;
+        }
+
+        .action-button {
+            background: #404040;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .action-button:hover {
+            background: #505050;
+        }
+
+        /* Content area - BrowserView will render here (60px from top) */
+        #content-area {
+            flex: 1;
+            background: #2d2d2d;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #content-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+        }
+
+        /* Status Bar - Fixed 30px height */
+        #status-bar {
+            height: 30px;
+            background: #2d2d2d;
+            color: #cccccc;
+            padding: 0 15px;
+            font-size: 12px;
+            border-top: 1px solid #404040;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            z-index: 1000;
+        }
+
+        #status-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .loading {
+            display: none;
+            color: #0078d4;
+        }
+
+        .loading.active {
+            display: inline;
+        }
+
+        .connected {
+            color: #4CAF50;
+        }
+
+        .disconnected {
+            color: #f44336;
+        }
+
+        .error-msg {
+            color: #f44336;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <div id="nav-bar">
+        <div id="nav-controls">
+            <button class="nav-button" id="back-btn" title="Back (Alt+Left)" disabled>⬅</button>
+            <button class="nav-button" id="forward-btn" title="Forward (Alt+Right)" disabled>➡</button>
+            <button class="nav-button" id="reload-btn" title="Reload (F5)">⟳</button>
+        </div>
+        
+        <div id="url-container">
+            <input type="text" id="url-input" placeholder="Enter URL or search..." value="https://www.google.com">
+            <button id="go-button" title="Go (Enter)">🌐 Go</button>
+        </div>
+
+        <div id="quick-access">
+            <button class="quick-button" onclick="quickNavigate('https://www.google.com')">Google</button>
+            <button class="quick-button" onclick="quickNavigate('https://www.github.com')">GitHub</button>
+            <button class="quick-button" onclick="quickNavigate('https://www.youtube.com')">YouTube</button>
+        </div>
+        
+        <button class="action-button" id="screenshot-btn" title="Take Screenshot">📷</button>
+    </div>
+
+    <!-- Content Area - BrowserView renders here (Electron handles positioning) -->
+    <div id="content-area">
+        <div id="content-placeholder">
+            BrowserView will render web content here
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div id="status-bar">
+        <div id="status-left">
+            <span id="status-text">Ready</span>
+            <span class="loading" id="loading-indicator">⏳ Loading...</span>
+        </div>
+        <span id="backend-indicator" class="disconnected">Backend: Checking...</span>
+    </div>
+
+    <script>
+        console.log('🚀 Renderer script starting...');
+        
+        const { ipcRenderer } = require('electron');
+
+        // Elements
+        const urlInput = document.getElementById('url-input');
+        const goButton = document.getElementById('go-button');
+        const backButton = document.getElementById('back-btn');
+        const forwardButton = document.getElementById('forward-btn');
+        const reloadButton = document.getElementById('reload-btn');
+        const screenshotButton = document.getElementById('screenshot-btn');
+        const statusText = document.getElementById('status-text');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const backendIndicator = document.getElementById('backend-indicator');
+        const contentPlaceholder = document.getElementById('content-placeholder');
+
+        console.log('✅ DOM elements loaded');
+
+        // Navigation
+        function navigate() {
+            const url = urlInput.value.trim();
+            if (!url) {
+                console.warn('⚠️ Empty URL');
+                return;
+            }
+
+            console.log('🌐 Navigating to:', url);
+            statusText.textContent = `Navigating to ${url}...`;
+            contentPlaceholder.style.display = 'none';
+            
+            ipcRenderer.send('navigate', url);
+        }
+
+        function quickNavigate(url) {
+            console.log('🎯 Quick navigate to:', url);
+            urlInput.value = url;
+            navigate();
+        }
+
+        // Make quickNavigate global
+        window.quickNavigate = quickNavigate;
+
+        // Button handlers
+        goButton.addEventListener('click', () => {
+            console.log('🖱️ Go button clicked');
+            navigate();
+        });
+
+        urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                console.log('⌨️ Enter key pressed');
+                navigate();
+            }
+        });
+
+        backButton.addEventListener('click', () => {
+            console.log('🖱️ Back button clicked');
+            ipcRenderer.send('go-back');
+        });
+
+        forwardButton.addEventListener('click', () => {
+            console.log('🖱️ Forward button clicked');
+            ipcRenderer.send('go-forward');
+        });
+
+        reloadButton.addEventListener('click', () => {
+            console.log('🖱️ Reload button clicked');
+            ipcRenderer.send('reload');
+        });
+
+        screenshotButton.addEventListener('click', async () => {
+            console.log('🖱️ Screenshot button clicked');
+            statusText.textContent = 'Taking screenshot...';
+            
+            try {
+                const dataUrl = await ipcRenderer.invoke('take-screenshot');
+                
+                if (dataUrl) {
+                    const link = document.createElement('a');
+                    link.href = dataUrl;
+                    link.download = `screenshot-${Date.now()}.png`;
+                    link.click();
+                    statusText.textContent = '✅ Screenshot saved!';
+                    console.log('✅ Screenshot saved');
+                } else {
+                    statusText.textContent = '❌ Screenshot failed';
+                    console.error('❌ Screenshot returned null');
+                }
+            } catch (error) {
+                console.error('❌ Screenshot error:', error);
+                statusText.textContent = '❌ Screenshot error: ' + error.message;
+            }
+        });
+
+        // Listen to navigation events from main process
+        ipcRenderer.on('navigation-started', (event, url) => {
+            console.log('✅ Navigation started:', url);
+            urlInput.value = url;
+            contentPlaceholder.style.display = 'none';
+        });
+
+        ipcRenderer.on('navigation-error', (event, error) => {
+            console.error('❌ Navigation error:', error);
+            statusText.textContent = '❌ Navigation error: ' + error;
+            statusText.className = 'error-msg';
+        });
+
+        ipcRenderer.on('loading-started', () => {
+            console.log('⏳ Loading started');
+            loadingIndicator.classList.add('active');
+            statusText.textContent = 'Loading...';
+            statusText.className = '';
+        });
+
+        ipcRenderer.on('loading-stopped', async (event, url) => {
+            console.log('✅ Loading stopped:', url);
+            loadingIndicator.classList.remove('active');
+            statusText.textContent = 'Ready';
+            statusText.className = '';
+            urlInput.value = url;
+            
+            // Update navigation buttons
+            try {
+                const canGoBack = await ipcRenderer.invoke('can-go-back');
+                const canGoForward = await ipcRenderer.invoke('can-go-forward');
+                backButton.disabled = !canGoBack;
+                forwardButton.disabled = !canGoForward;
+                console.log('🔄 Navigation buttons updated - Back:', canGoBack, 'Forward:', canGoForward);
+            } catch (error) {
+                console.error('❌ Error updating navigation buttons:', error);
+            }
+        });
+
+        ipcRenderer.on('loading-failed', (event, error) => {
+            console.error('❌ Loading failed:', error);
+            loadingIndicator.classList.remove('active');
+            statusText.textContent = `❌ Failed: ${error}`;
+            statusText.className = 'error-msg';
+        });
+
+        ipcRenderer.on('did-navigate', (event, url) => {
+            console.log('🔄 Did navigate:', url);
+            urlInput.value = url;
+        });
+
+        // Check backend connection
+        async function checkBackend() {
+            try {
+                const response = await fetch('http://localhost:5000/api/health');
+                if (response.ok) {
+                    backendIndicator.textContent = 'Backend: Connected ✅';
+                    backendIndicator.className = 'connected';
+                    console.log('✅ Backend connected');
+                } else {
+                    throw new Error('Backend not responding');
+                }
+            } catch (error) {
+                backendIndicator.textContent = 'Backend: Disconnected ❌';
+                backendIndicator.className = 'disconnected';
+                console.warn('⚠️ Backend disconnected:', error.message);
+            }
+        }
+
+        // Check backend every 5 seconds
+        setInterval(checkBackend, 5000);
+        checkBackend();
+
+        // Auto-navigate after a delay
+        console.log('⏱️ Will auto-navigate in 1 second...');
+        setTimeout(() => {
+            console.log('🚀 Auto-navigating to Google...');
+            navigate();
+        }, 1000);
+
+        console.log('✅ Renderer script initialized');
+    </script>
+</body>
+</html>

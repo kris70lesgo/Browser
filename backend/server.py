@@ -35,18 +35,23 @@ class BrowserBackend:
     def _initialize_async_components(self):
         """Initialize async components in a separate thread"""
         try:
-            # Create new event loop for this thread
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            
-            # Initialize components
+            # Initialize PlaywrightManager
+            print("Initializing PlaywrightManager...")
             self.playwright_manager = PlaywrightManager()
-            self.browser_features = BrowserFeatures()
-            self.browser_customization = BrowserCustomization()
             
-            print("Backend components initialized successfully")
+            # Start the PlaywrightManager (this is synchronous but launches in background thread)
+            self.playwright_manager.start(wait_timeout=15.0)
+            print("✅ PlaywrightManager started successfully")
+            
+            # Initialize other components
+            self.browser_features = BrowserFeatures(None)
+            self.browser_customization = BrowserCustomization(None)
+            
+            print("✅ Backend components initialized successfully")
         except Exception as e:
-            print(f"Error initializing backend: {e}")
+            print(f"❌ Error initializing backend: {e}")
+            import traceback
+            traceback.print_exc()
             # Initialize with None values so we can handle gracefully
             self.playwright_manager = None
             self.browser_features = None
@@ -86,23 +91,29 @@ def navigate():
         if not backend.playwright_manager:
             return jsonify({'success': False, 'error': 'Backend not ready'})
         
-        # Navigate using playwright manager
-        result = backend.run_async(backend.playwright_manager.navigate(url))
+        # Navigate using playwright manager (synchronous call, handles async internally)
+        backend.playwright_manager.navigate(url)
+        
+        # Get screenshot after navigation
+        screenshot = backend.playwright_manager.get_page_screenshot()
+        
+        # Get current URL and title
+        current_url = backend.playwright_manager.get_current_url()
+        title = backend.playwright_manager.get_title()
         
         # Update current page info
         backend.current_page_info = {
-            'url': url,
-            'title': result.get('title', ''),
-            'can_go_back': True,  # Simplified for now
+            'url': current_url,
+            'title': title,
+            'can_go_back': True,
             'can_go_forward': False
         }
         
         return jsonify({
             'success': True,
-            'url': url,
-            'title': result.get('title', ''),
-            'content': result.get('content', ''),
-            'screenshot': result.get('screenshot')
+            'url': current_url,
+            'title': title,
+            'screenshot': screenshot
         })
         
     except Exception as e:
@@ -115,8 +126,17 @@ def go_back():
         if not backend.playwright_manager:
             return jsonify({'success': False, 'error': 'Backend not ready'})
         
-        result = backend.run_async(backend.playwright_manager.go_back())
-        return jsonify({'success': True, **result})
+        backend.playwright_manager.go_back()
+        screenshot = backend.playwright_manager.get_page_screenshot()
+        current_url = backend.playwright_manager.get_current_url()
+        title = backend.playwright_manager.get_title()
+        
+        return jsonify({
+            'success': True,
+            'url': current_url,
+            'title': title,
+            'screenshot': screenshot
+        })
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
@@ -128,8 +148,17 @@ def go_forward():
         if not backend.playwright_manager:
             return jsonify({'success': False, 'error': 'Backend not ready'})
         
-        result = backend.run_async(backend.playwright_manager.go_forward())
-        return jsonify({'success': True, **result})
+        backend.playwright_manager.go_forward()
+        screenshot = backend.playwright_manager.get_page_screenshot()
+        current_url = backend.playwright_manager.get_current_url()
+        title = backend.playwright_manager.get_title()
+        
+        return jsonify({
+            'success': True,
+            'url': current_url,
+            'title': title,
+            'screenshot': screenshot
+        })
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
@@ -141,8 +170,17 @@ def refresh():
         if not backend.playwright_manager:
             return jsonify({'success': False, 'error': 'Backend not ready'})
         
-        result = backend.run_async(backend.playwright_manager.refresh())
-        return jsonify({'success': True, **result})
+        backend.playwright_manager.reload()
+        screenshot = backend.playwright_manager.get_page_screenshot()
+        current_url = backend.playwright_manager.get_current_url()
+        title = backend.playwright_manager.get_title()
+        
+        return jsonify({
+            'success': True,
+            'url': current_url,
+            'title': title,
+            'screenshot': screenshot
+        })
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
@@ -168,7 +206,7 @@ def get_screenshot():
         if not backend.playwright_manager:
             return jsonify({'success': False, 'error': 'Backend not ready'})
         
-        screenshot = backend.run_async(backend.playwright_manager.get_screenshot())
+        screenshot = backend.playwright_manager.get_page_screenshot()
         return jsonify({
             'success': True,
             'screenshot': screenshot

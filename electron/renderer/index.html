@@ -1,159 +1,421 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Unified Browser</title>
-    <link rel="stylesheet" href="styles.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            background: #1e1e1e;
+            color: #ffffff;
+        }
+
+        /* Navigation Bar - Fixed 60px height */
+        #nav-bar {
+            height: 60px;
+            background: #2d2d2d;
+            border-bottom: 1px solid #404040;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 10px;
+            flex-shrink: 0;
+            z-index: 1000;
+        }
+
+        #nav-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .nav-button {
+            background: #404040;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .nav-button:hover:not(:disabled) {
+            background: #505050;
+        }
+
+        .nav-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #url-container {
+            flex: 1;
+            display: flex;
+            background: #404040;
+            border: 1px solid #606060;
+            border-radius: 4px;
+            overflow: hidden;
+            min-width: 200px;
+        }
+
+        #url-container:focus-within {
+            border-color: #0078d4;
+        }
+
+        #url-input {
+            flex: 1;
+            background: transparent;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        #go-button {
+            background: #0078d4;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        #go-button:hover {
+            background: #106ebe;
+        }
+
+        #quick-access {
+            display: flex;
+            gap: 5px;
+        }
+
+        .quick-button {
+            background: #505050;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .quick-button:hover {
+            background: #606060;
+        }
+
+        .action-button {
+            background: #404040;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .action-button:hover {
+            background: #505050;
+        }
+
+        /* Content area - BrowserView will render here (60px from top) */
+        #content-area {
+            flex: 1;
+            background: #2d2d2d;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #content-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+        }
+
+        /* Status Bar - Fixed 30px height */
+        #status-bar {
+            height: 30px;
+            background: #2d2d2d;
+            color: #cccccc;
+            padding: 0 15px;
+            font-size: 12px;
+            border-top: 1px solid #404040;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            z-index: 1000;
+        }
+
+        #status-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .loading {
+            display: none;
+            color: #0078d4;
+        }
+
+        .loading.active {
+            display: inline;
+        }
+
+        .connected {
+            color: #4CAF50;
+        }
+
+        .disconnected {
+            color: #f44336;
+        }
+
+        .error-msg {
+            color: #f44336;
+            font-weight: bold;
+        }
+    </style>
 </head>
 <body>
-    <!-- Custom Title Bar -->
-    <div class="title-bar">
-        <div class="title-bar-left">
-            <img src="../assets/icon.png" alt="Browser" class="app-icon">
-            <span class="app-title">Unified Browser</span>
+    <!-- Navigation Bar -->
+    <div id="nav-bar">
+        <div id="nav-controls">
+            <button class="nav-button" id="back-btn" title="Back (Alt+Left)" disabled>⬅</button>
+            <button class="nav-button" id="forward-btn" title="Forward (Alt+Right)" disabled>➡</button>
+            <button class="nav-button" id="reload-btn" title="Reload (F5)">⟳</button>
         </div>
-        <div class="title-bar-right">
-            <button class="title-button" id="minimize-btn">🗕</button>
-            <button class="title-button" id="maximize-btn">🗖</button>
-            <button class="title-button close" id="close-btn">✕</button>
+        
+        <div id="url-container">
+            <input type="text" id="url-input" placeholder="Enter URL or search..." value="https://www.google.com">
+            <button id="go-button" title="Go (Enter)">🌐 Go</button>
         </div>
+
+        <div id="quick-access">
+            <button class="quick-button" onclick="quickNavigate('https://www.google.com')">Google</button>
+            <button class="quick-button" onclick="quickNavigate('https://www.github.com')">GitHub</button>
+            <button class="quick-button" onclick="quickNavigate('https://www.youtube.com')">YouTube</button>
+        </div>
+        
+        <button class="action-button" id="screenshot-btn" title="Take Screenshot">📷</button>
     </div>
 
-    <!-- Navigation Bar -->
-    <div class="nav-bar">
-        <div class="nav-controls">
-            <button class="nav-btn" id="back-btn" title="Back">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.42-1.41L7.83 13H20v-2z"/>
-                </svg>
-            </button>
-            <button class="nav-btn" id="forward-btn" title="Forward">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
-                </svg>
-            </button>
-            <button class="nav-btn" id="refresh-btn" title="Refresh">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
-                </svg>
-            </button>
-        </div>
-
-        <div class="url-bar">
-            <input type="text" id="url-input" placeholder="Enter URL or search..." />
-            <button class="go-btn" id="go-btn">Go</button>
-        </div>
-
-        <div class="tools">
-            <button class="tool-btn" id="bookmark-btn" title="Bookmark this page">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
-                </svg>
-            </button>
-            <button class="tool-btn" id="history-btn" title="History">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
-                </svg>
-            </button>
-            <button class="tool-btn" id="customize-btn" title="Customize">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
-                </svg>
-            </button>
+    <!-- Content Area - BrowserView renders here (Electron handles positioning) -->
+    <div id="content-area">
+        <div id="content-placeholder">
+            BrowserView will render web content here
         </div>
     </div>
 
     <!-- Status Bar -->
-    <div class="status-bar">
-        <div class="status-left">
-            <span class="status-indicator" id="backend-status">⚡ Backend: <span id="backend-text">Connecting...</span></span>
-            <span class="page-info" id="page-info">Ready</span>
+    <div id="status-bar">
+        <div id="status-left">
+            <span id="status-text">Ready</span>
+            <span class="loading" id="loading-indicator">⏳ Loading...</span>
         </div>
-        <div class="status-right">
-            <span class="loading-spinner" id="loading-spinner" style="display: none;">⟳</span>
-        </div>
+        <span id="backend-indicator" class="disconnected">Backend: Checking...</span>
     </div>
 
-    <!-- Main Content Area -->
-    <div class="content-area">
-        <!-- Content Display -->
-        <div class="browser-content" id="browser-content">
-            <div class="welcome-screen" id="welcome-screen">
-                <div class="welcome-content">
-                    <h1>🌐 Unified Browser</h1>
-                    <p>Your modern browser with unlimited customization</p>
-                    <div class="quick-actions">
-                        <button class="quick-btn" onclick="navigateToUrl('https://google.com')">Google</button>
-                        <button class="quick-btn" onclick="navigateToUrl('https://github.com')">GitHub</button>
-                        <button class="quick-btn" onclick="navigateToUrl('https://stackoverflow.com')">Stack Overflow</button>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Iframe for compatible content -->
-            <iframe id="content-frame" style="display: none;"></iframe>
-            
-            <!-- Screenshot display for problematic sites -->
-            <div class="screenshot-container" id="screenshot-container" style="display: none;">
-                <img id="screenshot-img" alt="Page Screenshot" />
-                <div class="screenshot-overlay">
-                    <p>📷 Screenshot Mode - Site doesn't support iframe embedding</p>
-                    <button class="screenshot-refresh" onclick="refreshPage()">Refresh Screenshot</button>
-                </div>
-            </div>
-        </div>
+    <script>
+        console.log('🚀 Renderer script starting...');
+        
+        const { ipcRenderer } = require('electron');
 
-        <!-- Sidebar (initially hidden) -->
-        <div class="sidebar" id="sidebar" style="display: none;">
-            <div class="sidebar-header">
-                <h3 id="sidebar-title">Panel</h3>
-                <button class="close-sidebar" id="close-sidebar">✕</button>
-            </div>
-            <div class="sidebar-content" id="sidebar-content">
-                <!-- Dynamic content based on selected tool -->
-            </div>
-        </div>
-    </div>
+        // Elements
+        const urlInput = document.getElementById('url-input');
+        const goButton = document.getElementById('go-button');
+        const backButton = document.getElementById('back-btn');
+        const forwardButton = document.getElementById('forward-btn');
+        const reloadButton = document.getElementById('reload-btn');
+        const screenshotButton = document.getElementById('screenshot-btn');
+        const statusText = document.getElementById('status-text');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const backendIndicator = document.getElementById('backend-indicator');
+        const contentPlaceholder = document.getElementById('content-placeholder');
 
-    <!-- Customization Modal -->
-    <div class="modal" id="customize-modal" style="display: none;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>Customize Browser</h3>
-                <button class="close-modal" id="close-customize-modal">✕</button>
-            </div>
-            <div class="modal-body">
-                <div class="customize-tabs">
-                    <button class="tab-btn active" data-tab="css">Custom CSS</button>
-                    <button class="tab-btn" data-tab="js">Custom JS</button>
-                    <button class="tab-btn" data-tab="settings">Settings</button>
-                </div>
+        console.log('✅ DOM elements loaded');
+
+        // Navigation
+        function navigate() {
+            const url = urlInput.value.trim();
+            if (!url) {
+                console.warn('⚠️ Empty URL');
+                return;
+            }
+
+            console.log('🌐 Navigating to:', url);
+            statusText.textContent = `Navigating to ${url}...`;
+            contentPlaceholder.style.display = 'none';
+            
+            ipcRenderer.send('navigate', url);
+        }
+
+        function quickNavigate(url) {
+            console.log('🎯 Quick navigate to:', url);
+            urlInput.value = url;
+            navigate();
+        }
+
+        // Make quickNavigate global
+        window.quickNavigate = quickNavigate;
+
+        // Button handlers
+        goButton.addEventListener('click', () => {
+            console.log('🖱️ Go button clicked');
+            navigate();
+        });
+
+        urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                console.log('⌨️ Enter key pressed');
+                navigate();
+            }
+        });
+
+        backButton.addEventListener('click', () => {
+            console.log('🖱️ Back button clicked');
+            ipcRenderer.send('go-back');
+        });
+
+        forwardButton.addEventListener('click', () => {
+            console.log('🖱️ Forward button clicked');
+            ipcRenderer.send('go-forward');
+        });
+
+        reloadButton.addEventListener('click', () => {
+            console.log('🖱️ Reload button clicked');
+            ipcRenderer.send('reload');
+        });
+
+        screenshotButton.addEventListener('click', async () => {
+            console.log('🖱️ Screenshot button clicked');
+            statusText.textContent = 'Taking screenshot...';
+            
+            try {
+                const dataUrl = await ipcRenderer.invoke('take-screenshot');
                 
-                <div class="tab-content">
-                    <div class="tab-panel active" id="css-panel">
-                        <textarea id="custom-css" placeholder="Enter custom CSS..."></textarea>
-                        <button class="apply-btn" id="apply-css">Apply CSS</button>
-                    </div>
-                    
-                    <div class="tab-panel" id="js-panel">
-                        <textarea id="custom-js" placeholder="Enter custom JavaScript..."></textarea>
-                        <button class="apply-btn" id="apply-js">Apply JS</button>
-                    </div>
-                    
-                    <div class="tab-panel" id="settings-panel">
-                        <div class="setting-group">
-                            <label>
-                                <input type="checkbox" id="ad-blocker-toggle">
-                                Enable Ad Blocker
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+                if (dataUrl) {
+                    const link = document.createElement('a');
+                    link.href = dataUrl;
+                    link.download = `screenshot-${Date.now()}.png`;
+                    link.click();
+                    statusText.textContent = '✅ Screenshot saved!';
+                    console.log('✅ Screenshot saved');
+                } else {
+                    statusText.textContent = '❌ Screenshot failed';
+                    console.error('❌ Screenshot returned null');
+                }
+            } catch (error) {
+                console.error('❌ Screenshot error:', error);
+                statusText.textContent = '❌ Screenshot error: ' + error.message;
+            }
+        });
 
-    <script src="app.js"></script>
+        // Listen to navigation events from main process
+        ipcRenderer.on('navigation-started', (event, url) => {
+            console.log('✅ Navigation started:', url);
+            urlInput.value = url;
+            contentPlaceholder.style.display = 'none';
+        });
+
+        ipcRenderer.on('navigation-error', (event, error) => {
+            console.error('❌ Navigation error:', error);
+            statusText.textContent = '❌ Navigation error: ' + error;
+            statusText.className = 'error-msg';
+        });
+
+        ipcRenderer.on('loading-started', () => {
+            console.log('⏳ Loading started');
+            loadingIndicator.classList.add('active');
+            statusText.textContent = 'Loading...';
+            statusText.className = '';
+        });
+
+        ipcRenderer.on('loading-stopped', async (event, url) => {
+            console.log('✅ Loading stopped:', url);
+            loadingIndicator.classList.remove('active');
+            statusText.textContent = 'Ready';
+            statusText.className = '';
+            urlInput.value = url;
+            
+            // Update navigation buttons
+            try {
+                const canGoBack = await ipcRenderer.invoke('can-go-back');
+                const canGoForward = await ipcRenderer.invoke('can-go-forward');
+                backButton.disabled = !canGoBack;
+                forwardButton.disabled = !canGoForward;
+                console.log('🔄 Navigation buttons updated - Back:', canGoBack, 'Forward:', canGoForward);
+            } catch (error) {
+                console.error('❌ Error updating navigation buttons:', error);
+            }
+        });
+
+        ipcRenderer.on('loading-failed', (event, error) => {
+            console.error('❌ Loading failed:', error);
+            loadingIndicator.classList.remove('active');
+            statusText.textContent = `❌ Failed: ${error}`;
+            statusText.className = 'error-msg';
+        });
+
+        ipcRenderer.on('did-navigate', (event, url) => {
+            console.log('🔄 Did navigate:', url);
+            urlInput.value = url;
+        });
+
+        // Check backend connection
+        async function checkBackend() {
+            try {
+                const response = await fetch('http://localhost:5000/api/health');
+                if (response.ok) {
+                    backendIndicator.textContent = 'Backend: Connected ✅';
+                    backendIndicator.className = 'connected';
+                    console.log('✅ Backend connected');
+                } else {
+                    throw new Error('Backend not responding');
+                }
+            } catch (error) {
+                backendIndicator.textContent = 'Backend: Disconnected ❌';
+                backendIndicator.className = 'disconnected';
+                console.warn('⚠️ Backend disconnected:', error.message);
+            }
+        }
+
+        // Check backend every 5 seconds
+        setInterval(checkBackend, 5000);
+        checkBackend();
+
+        // Auto-navigate after a delay
+        console.log('⏱️ Will auto-navigate in 1 second...');
+        setTimeout(() => {
+            console.log('🚀 Auto-navigating to Google...');
+            navigate();
+        }, 1000);
+
+        console.log('✅ Renderer script initialized');
+    </script>
 </body>
 </html>
