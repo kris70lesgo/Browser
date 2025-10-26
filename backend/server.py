@@ -4,6 +4,14 @@ import asyncio
 import threading
 import sys
 import os
+import json
+import requests
+import base64
+from io import BytesIO
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Add the parent directory to the path to import our existing modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -320,6 +328,105 @@ def toggle_ad_blocker():
         })
         
     except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/ai-chat', methods=['POST'])
+def ai_chat():
+    """AI Chat endpoint - analyzes webpage content using OpenRouter API"""
+    try:
+        data = request.get_json()
+        user_message = data.get('message', '')
+        page_content = data.get('pageContent', '')
+        
+        print(f"📨 AI Chat Request received:")
+        print(f"   Message: {user_message[:50]}...")
+        print(f"   Content length: {len(page_content)} chars")
+        
+        if not user_message:
+            return jsonify({'success': False, 'error': 'Message is required'})
+        
+        # Check for OpenRouter API key
+        api_key = os.environ.get('OPENROUTER_API_KEY')
+        print(f"🔑 API Key check: {'Found' if api_key else 'NOT FOUND'}")
+        
+        if not api_key:
+            return jsonify({
+                'success': False, 
+                'error': 'OPENROUTER_API_KEY environment variable not set'
+            })
+        
+        # Prepare the prompt with page context
+        system_prompt = """You are an intelligent assistant that analyzes webpages.
+Your role is to:
+- Summarize content clearly and concisely
+- Explain complex topics in simple terms
+- Extract key information
+- Answer questions based on the provided page content
+
+Always base your response on the provided page content. If you cannot answer from the content, say so.
+Keep responses focused and well-structured."""
+
+        user_prompt = f"""Page Content:
+{page_content}
+
+User Question: {user_message}
+
+Provide a helpful, focused response based on the page content above."""
+
+        # Call OpenRouter API
+        print("🌐 Calling OpenRouter API...")
+        print(f"API Key (first 20 chars): {api_key[:20]}...")
+        
+        headers = {
+            'Authorization': f'Bearer {api_key}',
+            'HTTP-Referer': 'http://localhost:5000',
+            'X-Title': 'Unified Browser AI Assistant'
+        }
+        
+        print(f"Headers being sent: {headers}")
+        
+        payload = {
+            'model': 'openai/gpt-3.5-turbo',  # Changed from 'auto' to valid model
+            'messages': [
+                {'role': 'system', 'content': system_prompt},
+                {'role': 'user', 'content': user_prompt}
+            ],
+            'temperature': 0.7,
+            'max_tokens': 1000
+        }
+        
+        response = requests.post(
+            'https://openrouter.ai/api/v1/chat/completions',
+            headers=headers,
+            data=json.dumps(payload),
+            timeout=30
+        )
+        
+        print(f"📡 API Response Status: {response.status_code}")
+        print(f"📡 Full Response: {response.text[:500]}")
+        
+        if response.status_code != 200:
+            error_response = response.json()
+            error_detail = error_response.get('error', {}).get('message', 'Unknown error')
+            print(f"❌ API Error: {error_detail}")
+            return jsonify({
+                'success': False,
+                'error': f'API Error: {error_detail}'
+            })
+        
+        result = response.json()
+        ai_response = result['choices'][0]['message']['content']
+        print(f"✅ Response received: {ai_response[:50]}...")
+        
+        return jsonify({
+            'success': True,
+            'response': ai_response
+        })
+        
+    except Exception as e:
+        print(f"❌ Exception: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)})
 
 if __name__ == '__main__':

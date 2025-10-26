@@ -11,6 +11,10 @@ import subprocess
 import threading
 import requests
 from pathlib import Path
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 def start_backend():
     """Start the Python backend server"""

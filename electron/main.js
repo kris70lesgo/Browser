@@ -71,8 +71,8 @@ function createBrowserView() {
         
         browserView = new BrowserView({
             webPreferences: {
-                nodeIntegration: false,
-                contextIsolation: true,
+                nodeIntegration: true,  // Enable for homepage to use IPC
+                contextIsolation: false, // Disable for IPC access
                 webSecurity: false,
                 sandbox: false
             }
@@ -80,6 +80,11 @@ function createBrowserView() {
 
         mainWindow.setBrowserView(browserView);
         updateBrowserViewBounds();
+
+        // Load homepage on startup
+        const homepagePath = path.join(__dirname, 'renderer', 'home.html');
+        console.log('🏠 Loading homepage:', homepagePath);
+        browserView.webContents.loadFile(homepagePath);
 
         // Setup BrowserView event listeners
         browserView.webContents.on('did-start-loading', () => {
@@ -224,6 +229,24 @@ function setupIPC() {
         }
     });
 
+    // Go home
+    ipcMain.on('go-home', (event) => {
+        console.log('🏠 Go home command');
+        
+        if (!browserView) {
+            console.error('❌ BrowserView not initialized');
+            return;
+        }
+
+        try {
+            const homepagePath = path.join(__dirname, 'renderer', 'home.html');
+            browserView.webContents.loadFile(homepagePath);
+            console.log('✅ Loading homepage');
+        } catch (error) {
+            console.error('❌ Go home error:', error);
+        }
+    });
+
     // Reload
     ipcMain.on('reload', (event) => {
         console.log('🔄 Reload command');
@@ -298,6 +321,94 @@ function setupIPC() {
         } catch (error) {
             console.error('❌ Backend GET failed:', error.message);
             return { success: false, error: error.message };
+        }
+    });
+
+    // AI Chat - Extract page content
+    ipcMain.on('get-page-content', async (event) => {
+        console.log('🤖 Page content extraction requested');
+        
+        if (!browserView) {
+            event.reply('page-content-response', { 
+                text: 'BrowserView not available', 
+                hasScreenshot: false 
+            });
+            return;
+        }
+
+        try {
+            // Extract text content from the page
+            const textContent = await browserView.webContents.executeJavaScript(`
+                (function() {
+                    // Remove script and style tags
+                    const clone = document.documentElement.cloneNode(true);
+                    const scripts = clone.querySelectorAll('script, style, noscript');
+                    scripts.forEach(script => script.remove());
+                    
+                    // Get text content
+                    const text = clone.innerText || clone.textContent || '';
+                    
+                    // Limit to 3000 characters for API efficiency
+                    return text.trim().substring(0, 3000);
+                })()
+            `);
+
+            // Get current URL
+            const currentURL = browserView.webContents.getURL();
+
+            console.log('✅ Page content extracted:', {
+                length: textContent.length,
+                url: currentURL
+            });
+
+            event.reply('page-content-response', {
+                text: `URL: ${currentURL}\n\nContent:\n${textContent}`,
+                hasScreenshot: false
+            });
+
+        } catch (error) {
+            console.error('❌ Error extracting page content:', error);
+            event.reply('page-content-response', {
+                text: 'Could not extract page content',
+                hasScreenshot: false,
+                error: error.message
+            });
+        }
+    });
+
+    // Open AI Chat Panel
+    ipcMain.on('open-ai-chat', () => {
+        console.log('🤖 Opening AI Chat Panel');
+        
+        try {
+            const chatWindow = new BrowserWindow({
+                width: 500,
+                height: 700,
+                parent: mainWindow,
+                modal: true,
+                webPreferences: {
+                    nodeIntegration: true,
+                    contextIsolation: false,
+                    webSecurity: false
+                },
+                backgroundColor: '#0f0f0f',
+                show: false
+            });
+
+            chatWindow.loadFile(path.join(__dirname, 'renderer', 'ai-chat.html'));
+            
+            chatWindow.once('ready-to-show', () => {
+                chatWindow.show();
+                console.log('✅ AI Chat Panel opened');
+            });
+
+            chatWindow.webContents.setWindowOpenHandler(({ url }) => {
+                require('electron').shell.openExternal(url);
+                return { action: 'deny' };
+            });
+
+        } catch (error) {
+            console.error('❌ Error opening AI Chat:', error);
         }
     });
 

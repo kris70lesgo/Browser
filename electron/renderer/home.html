@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Tab</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background-image: url('file:///C:/Users/LENOVO/Documents/Browser/assets/bg1.jpg');
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Dark overlay for better text readability */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 1;
+        }
+
+        .container {
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            padding: 0 20px;
+            z-index: 2;
+            position: relative;
+        }
+
+        .logo {
+            font-size: 56px;
+            margin-bottom: 20px;
+            color: #4a9eff;
+        }
+
+        h1 {
+            font-size: 40px;
+            font-weight: 300;
+            margin-bottom: 50px;
+            letter-spacing: 0.8px;
+        }
+
+        .search-container {
+            position: relative;
+            width: 100%;
+            margin-bottom: 50px;
+        }
+
+        #search-input {
+            width: 100%;
+            padding: 14px 50px 14px 18px;
+            font-size: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            outline: none;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        #search-input:focus {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 12px 40px rgba(74, 158, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        #search-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .search-button {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #4a9eff;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 8px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .search-button:hover {
+            color: #2d7cd4;
+            transform: translateY(-50%) scale(1.15);
+        }
+
+        .search-button:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        .quick-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 12px;
+            justify-content: center;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .quick-link {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            padding: 14px 12px;
+            color: white;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .quick-link:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .quick-link i {
+            font-size: 20px;
+            color: #4a9eff;
+        }
+
+        .hint {
+            margin-top: 30px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.65);
+            font-weight: 400;
+            letter-spacing: 0.2px;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 32px;
+                margin-bottom: 40px;
+            }
+
+            .quick-links {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+
+            #search-input {
+                padding: 12px 45px 12px 16px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <i class="fas fa-globe"></i>
+        </div>
+        
+        <h1>Unified Browser</h1>
+        
+        <div class="search-container">
+            <input 
+                type="text" 
+                id="search-input" 
+                placeholder="Search or enter URL..."
+                autocomplete="off"
+                spellcheck="false"
+            >
+            <button class="search-button" id="search-button" title="Search">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+
+        <div class="quick-links">
+            <a href="#" class="quick-link" data-url="https://www.google.com">
+                <i class="fas fa-magnifying-glass"></i>
+                <span>Google</span>
+            </a>
+            <a href="#" class="quick-link" data-url="https://www.youtube.com">
+                <i class="fab fa-youtube"></i>
+                <span>YouTube</span>
+            </a>
+            <a href="#" class="quick-link" data-url="https://www.github.com">
+                <i class="fab fa-github"></i>
+                <span>GitHub</span>
+            </a>
+            <a href="#" class="quick-link" data-url="https://www.reddit.com">
+                <i class="fab fa-reddit"></i>
+                <span>Reddit</span>
+            </a>
+            <a href="#" class="quick-link" data-url="https://www.stackoverflow.com">
+                <i class="fab fa-stack-overflow"></i>
+                <span>Stack Overflow</span>
+            </a>
+            <a href="#" class="quick-link" data-url="https://www.wikipedia.org">
+                <i class="fab fa-wikipedia-w"></i>
+                <span>Wikipedia</span>
+            </a>
+        </div>
+
+        <div class="hint">
+            Press Enter to search or navigate
+        </div>
+    </div>
+
+    <script>
+        // Check if we're in Electron with IPC available
+        let ipcRenderer;
+        try {
+            const electron = require('electron');
+            ipcRenderer = electron.ipcRenderer;
+            console.log('IPC available in homepage');
+        } catch (e) {
+            console.warn('IPC not available:', e);
+        }
+
+        const searchInput = document.getElementById('search-input');
+        const searchButton = document.getElementById('search-button');
+        const quickLinks = document.querySelectorAll('.quick-link');
+
+        // Focus on search input on load
+        searchInput.focus();
+
+        // Check if input is a URL
+        function isURL(text) {
+            if (text.startsWith('http://') || text.startsWith('https://')) {
+                return true;
+            }
+            
+            const tldPattern = /\.(com|org|net|edu|gov|co|io|dev|app|in|uk|us|ca|au|de|fr|jp|cn|ru|br|mx|es|it|nl|se|no|fi|dk|pl|cz|gr|tr|za|nz|sg|hk|tw|th|my|ph|id|vn|ae|sa|eg|il|pk|bd|ng|ke|ug|gh|tz|zw|bw|mw|zm|ao|mz|cd|ci|sn|ml|bf|ne|td|sd|so|et|er|dj|lr|sl|gm|gn|gw|cv|st|ga|cg|cm|cf|bi|rw|ss|ly|tn|dz|ma|mr|eh)$/i;
+            if (tldPattern.test(text)) {
+                return true;
+            }
+            
+            if (text.includes('.') && !text.includes(' ')) {
+                return true;
+            }
+            
+            if (text.startsWith('localhost') || /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(text)) {
+                return true;
+            }
+            
+            return false;
+        }
+
+        // Handle search/navigation
+        function handleSearch() {
+            let input = searchInput.value.trim();
+            
+            if (!input) {
+                console.warn('Empty input');
+                return;
+            }
+
+            let url;
+            
+            if (isURL(input)) {
+                if (!input.startsWith('http://') && !input.startsWith('https://')) {
+                    url = 'https://' + input;
+                } else {
+                    url = input;
+                }
+            } else {
+                const query = encodeURIComponent(input);
+                url = `https://www.google.com/search?q=${query}`;
+            }
+
+            console.log('Navigating to:', url);
+            
+            // Visual feedback
+            searchButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            searchInput.disabled = true;
+            
+            // Use IPC directly to navigate
+            if (ipcRenderer) {
+                ipcRenderer.send('navigate', url);
+                
+                setTimeout(() => {
+                    searchButton.innerHTML = '<i class="fas fa-search"></i>';
+                    searchInput.disabled = false;
+                }, 1000);
+            } else {
+                console.error('IPC not available');
+                searchButton.innerHTML = '<i class="fas fa-exclamation-circle"></i>';
+                setTimeout(() => {
+                    searchButton.innerHTML = '<i class="fas fa-search"></i>';
+                    searchInput.disabled = false;
+                }, 2000);
+            }
+        }
+
+        // Search button click
+        searchButton.addEventListener('click', handleSearch);
+
+        // Enter key press
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleSearch();
+            }
+        });
+
+        // Quick link clicks
+        quickLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const url = link.getAttribute('data-url');
+                console.log('Quick link clicked:', url);
+                
+                if (ipcRenderer) {
+                    ipcRenderer.send('navigate', url);
+                } else {
+                    console.error('IPC not available');
+                }
+            });
+        });
+
+        // Load background image dynamically
+        window.addEventListener('load', () => {
+            try {
+                const path = require('path');
+                const imagePath = path.join(__dirname, '../../assets/bg1.jpg');
+                document.body.style.backgroundImage = `url('file:///${imagePath.replace(/\\/g, '/')}')`;
+            } catch (e) {
+                console.warn('Could not load background:', e);
+            }
+        });
+    </script>
+</body>
+</html>
