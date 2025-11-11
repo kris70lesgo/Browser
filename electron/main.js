@@ -378,9 +378,10 @@ function setupIPC() {
 
     // Open AI Chat Panel
     ipcMain.on('open-ai-chat', () => {
-        console.log('🤖 Opening AI Chat Panel');
+        console.log('🤖 [MAIN] Opening AI Chat Panel - received open-ai-chat signal');
         
         try {
+            console.log('🤖 [MAIN] Creating BrowserWindow for AI Chat');
             const chatWindow = new BrowserWindow({
                 width: 500,
                 height: 700,
@@ -395,20 +396,133 @@ function setupIPC() {
                 show: false
             });
 
-            chatWindow.loadFile(path.join(__dirname, 'renderer', 'ai-chat.html'));
+            const chatPath = path.join(__dirname, 'renderer', 'ai-chat.html');
+            console.log('🤖 [MAIN] Loading AI Chat from:', chatPath);
+            chatWindow.loadFile(chatPath);
             
             chatWindow.once('ready-to-show', () => {
+                console.log('✅ [MAIN] AI Chat Panel ready, showing window');
                 chatWindow.show();
-                console.log('✅ AI Chat Panel opened');
+            });
+            
+            chatWindow.once('closed', () => {
+                console.log('🤖 [MAIN] AI Chat window closed');
             });
 
             chatWindow.webContents.setWindowOpenHandler(({ url }) => {
                 require('electron').shell.openExternal(url);
                 return { action: 'deny' };
             });
+            
+            // Log any errors
+            chatWindow.webContents.on('crashed', () => {
+                console.error('❌ [MAIN] AI Chat window crashed');
+            });
 
         } catch (error) {
-            console.error('❌ Error opening AI Chat:', error);
+            console.error('❌ [MAIN] Error opening AI Chat:', error);
+            console.error('❌ [MAIN] Stack:', error.stack);
+        }
+    });
+
+    // AI Browser Control - Open Tab
+    ipcMain.handle('ai-open-tab', async (event, url) => {
+        console.log('🔗 AI Opening new tab with URL:', url);
+        
+        if (!browserView) {
+            console.error('❌ BrowserView not available');
+            return { success: false, error: 'BrowserView not available' };
+        }
+
+        try {
+            // Add protocol if missing
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                url = 'https://' + url;
+            }
+
+            console.log('➡️ Loading URL:', url);
+            browserView.webContents.loadURL(url);
+            
+            return { success: true, url };
+        } catch (error) {
+            console.error('❌ AI tab open error:', error);
+            return { success: false, error: error.message };
+        }
+    });
+
+    // AI Browser Control - Search
+    ipcMain.handle('ai-search', async (event, query) => {
+        console.log('🔍 AI Searching:', query);
+        
+        if (!browserView) {
+            console.error('❌ BrowserView not available');
+            return { success: false, error: 'BrowserView not available' };
+        }
+
+        try {
+            const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+            console.log('🔎 Loading search results:', searchUrl);
+            browserView.webContents.loadURL(searchUrl);
+            
+            return { success: true, query, url: searchUrl };
+        } catch (error) {
+            console.error('❌ AI search error:', error);
+            return { success: false, error: error.message };
+        }
+    });
+
+    // AI Browser Control - Execute Action
+    ipcMain.handle('ai-execute-action', async (event, action) => {
+        console.log('⚙️ AI Executing action:', action.type);
+        
+        if (!browserView) {
+            return { success: false, error: 'BrowserView not available' };
+        }
+
+        try {
+            switch(action.type) {
+                case 'navigate':
+                    console.log('📍 Navigating to:', action.url);
+                    let url = action.url;
+                    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                        url = 'https://' + url;
+                    }
+                    browserView.webContents.loadURL(url);
+                    return { success: true, message: `Navigated to ${action.url}` };
+                
+                case 'search':
+                    console.log('🔍 Searching for:', action.query);
+                    const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(action.query)}`;
+                    browserView.webContents.loadURL(searchUrl);
+                    return { success: true, message: `Searching for: ${action.query}` };
+                
+                case 'go-back':
+                    if (browserView.webContents.canGoBack()) {
+                        browserView.webContents.goBack();
+                        console.log('✅ Went back');
+                        return { success: true, message: 'Went back' };
+                    }
+                    return { success: false, message: 'Cannot go back' };
+                
+                case 'go-forward':
+                    if (browserView.webContents.canGoForward()) {
+                        browserView.webContents.goForward();
+                        console.log('✅ Went forward');
+                        return { success: true, message: 'Went forward' };
+                    }
+                    return { success: false, message: 'Cannot go forward' };
+                
+                case 'reload':
+                    browserView.webContents.reload();
+                    console.log('🔄 Page reloaded');
+                    return { success: true, message: 'Page reloaded' };
+                
+                default:
+                    return { success: false, error: `Unknown action: ${action.type}` };
+            }
+        } catch (error) {
+            console.error('❌ Action execution error:', error);
+            return { success: false, error: error.message };
         }
     });
 

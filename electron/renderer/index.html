@@ -6,6 +6,8 @@
     <title>Unified Browser</title>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Hamburger Menu Styles -->
+    <link rel="stylesheet" href="./components/hamburger-menu.css">
     <style>
         * {
             margin: 0;
@@ -205,7 +207,10 @@
 </head>
 <body>
     <!-- Navigation Bar -->
-    <div id="nav-bar">
+    <div id="nav-bar" class="navbar">
+        <!-- Hamburger Menu Button (will be repositioned by JS) -->
+        <!-- Menu component adds itself here -->
+        
         <div id="nav-controls">
             <button class="nav-button" id="home-btn" title="Home"><i class="fas fa-home"></i></button>
             <button class="nav-button" id="back-btn" title="Back (Alt+Left)" disabled><i class="fas fa-arrow-left"></i></button>
@@ -226,6 +231,7 @@
         
         <button class="action-button" id="screenshot-btn" title="Take Screenshot"><i class="fas fa-camera"></i></button>
         <button class="action-button" id="ai-chat-btn" title="AI Assistant (Analyze page)"><i class="fas fa-robot"></i></button>
+        <button class="action-button" id="menu-btn" title="Menu (Settings & History)"><i class="fas fa-bars"></i></button>
     </div>
 
     <!-- Content Area - BrowserView renders here (Electron handles positioning) -->
@@ -393,9 +399,20 @@
         const aiChatButton = document.getElementById('ai-chat-btn');
         aiChatButton.addEventListener('click', () => {
             console.log('🤖 AI Chat button clicked');
+            console.log('🤖 Sending open-ai-chat signal to main process');
             statusText.textContent = 'Opening AI Assistant...';
             ipcRenderer.send('open-ai-chat');
         });
+        
+        // Also add direct onclick as fallback
+        if (aiChatButton) {
+            aiChatButton.onclick = function(e) {
+                console.log('🤖 AI Chat button onclick fired (direct)');
+                e.stopPropagation();
+                statusText.textContent = 'Opening AI Assistant...';
+                ipcRenderer.send('open-ai-chat');
+            };
+        }
 
         // Listen to navigation events from main process
         ipcRenderer.on('navigation-started', (event, url) => {
@@ -488,7 +505,94 @@
             }
         });
 
+        // Initialize Hamburger Menu - BULLETPROOF VERSION
+        console.log('📋 [MENU] Starting hamburger menu initialization...');
+        
+        // First, add a direct onclick to the button immediately
+        const menuBtnImmediate = document.getElementById('menu-btn');
+        console.log('📋 [MENU] Menu button found immediately:', !!menuBtnImmediate);
+        
+        if (menuBtnImmediate) {
+            menuBtnImmediate.style.cursor = 'pointer';
+            menuBtnImmediate.onclick = function(e) {
+                console.log('⚡ [MENU] Button clicked directly!');
+                e.stopPropagation();
+                // Try to call menu if it exists
+                if (window._hamburgerMenu) {
+                    window._hamburgerMenu.toggleMenu();
+                } else {
+                    console.warn('⚠️ [MENU] Menu not initialized yet');
+                }
+            };
+            console.log('✅ [MENU] Direct onclick handler added to button');
+        }
+        
+        // Now load the menu component
+        try {
+            const script = document.createElement('script');
+            script.src = './components/hamburger-menu.js';
+            script.onload = function() {
+                console.log('✅ [MENU] Menu script file loaded');
+                // Small delay to ensure DOM is ready
+                setTimeout(() => {
+                    try {
+                        console.log('📋 [MENU] Creating HamburgerMenu instance...');
+                        if (typeof HamburgerMenu === 'undefined') {
+                            console.error('❌ [MENU] HamburgerMenu class not found!');
+                            return;
+                        }
+                        
+                        const menu = new HamburgerMenu('body');
+                        console.log('✅ [MENU] Hamburger Menu initialized');
+                        console.log('📋 [MENU] State:', {
+                            isOpen: menu.isOpen,
+                            hasButton: !!menu.menuButton,
+                            hasDropdown: !!menu.menuDropdown,
+                            buttonId: menu.menuButton?.id,
+                            dropdownId: menu.menuDropdown?.id
+                        });
+                        
+                        // Add a global reference for debugging
+                        window._hamburgerMenu = menu;
+                        console.log('✅ [MENU] Menu available at window._hamburgerMenu');
+                        
+                        // Also add direct handler to the button from the menu object
+                        if (menu.menuButton) {
+                            menu.menuButton.onclick = function(e) {
+                                console.log('⚡ [MENU] Menu button onclick fired!');
+                                e.stopPropagation();
+                                menu.toggleMenu();
+                            };
+                            console.log('✅ [MENU] Menu button onclick handler set');
+                        }
+                        
+                        // Listen for navigation changes to update history
+                        ipcRenderer.on('did-navigate', (event, url) => {
+                            console.log('📋 [MENU] Adding to history:', url);
+                            if (menu && menu.addHistory) {
+                                menu.addHistory(url);
+                            }
+                        });
+                    } catch (error) {
+                        console.error('❌ [MENU] Error initializing menu:', error);
+                        console.error('❌ [MENU] Stack:', error.stack);
+                    }
+                }, 100);
+            };
+            script.onerror = function(err) {
+                console.error('❌ [MENU] Failed to load hamburger menu script:', err);
+            };
+            console.log('📋 [MENU] Adding script tag to load hamburger-menu.js');
+            document.head.appendChild(script);
+        } catch (error) {
+            console.error('❌ [MENU] Error setting up menu script:', error);
+        }
+
         console.log('✅ Renderer script initialized - Homepage ready');
     </script>
+
+    <!-- AI Agent for natural language commands -->
+    <script src="./components/ai-agent.js"></script>
+
 </body>
 </html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu Test</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="./electron/components/hamburger-menu.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1e1e1e;
+            color: #ffffff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #nav-bar {
+            height: 60px;
+            background: #2d2d2d;
+            border-bottom: 1px solid #404040;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 10px;
+            flex-shrink: 0;
+            z-index: 1000;
+        }
+        
+        .action-button {
+            background: #404040;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        
+        .action-button:hover {
+            background: #505050;
+        }
+        
+        #content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .debug-info {
+            background: #0a0a0a;
+            border: 1px solid #404040;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        
+        .debug-info h3 {
+            color: #4a9eff;
+            margin-bottom: 10px;
+        }
+        
+        .debug-line {
+            margin: 5px 0;
+            color: #e0e0e0;
+        }
+        
+        .debug-line.success {
+            color: #4CAF50;
+        }
+        
+        .debug-line.error {
+            color: #ff4757;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <div id="nav-bar">
+        <span style="flex: 1;">Browser Menu Test</span>
+        <button class="action-button" id="menu-btn" title="Menu"><i class="fas fa-bars"></i></button>
+    </div>
+
+    <!-- Content -->
+    <div id="content">
+        <h1>🍔 Hamburger Menu Test</h1>
+        
+        <div class="debug-info">
+            <h3>Debug Console</h3>
+            <div id="debug-output"></div>
+        </div>
+
+        <h2>Instructions:</h2>
+        <ol style="margin-left: 20px; line-height: 1.8;">
+            <li>Click the hamburger menu button (☰) in the top right</li>
+            <li>You should see a dropdown menu appear</li>
+            <li>The menu should show 4 tabs: Quick, History, Settings, Bookmarks</li>
+            <li>Click outside the menu to close it</li>
+            <li>Check the debug console below for any errors</li>
+        </ol>
+    </div>
+
+    <script>
+        // Simple debug logger
+        const debugOutput = document.getElementById('debug-output');
+        
+        function log(msg, type = 'normal') {
+            const line = document.createElement('div');
+            line.className = 'debug-line ' + (type === 'error' ? 'error' : type === 'success' ? 'success' : '');
+            line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+            debugOutput.appendChild(line);
+            debugOutput.scrollTop = debugOutput.scrollHeight;
+            console.log(msg);
+        }
+        
+        // Override console.log for this page
+        const originalLog = console.log;
+        const originalError = console.error;
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            log(args.join(' '), 'normal');
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            log('ERROR: ' + args.join(' '), 'error');
+        };
+        
+        log('🧪 Menu test page loaded', 'success');
+        
+        // Check button exists
+        const btn = document.getElementById('menu-btn');
+        log('Menu button found: ' + (btn ? 'YES' : 'NO'), btn ? 'success' : 'error');
+        
+        if (btn) {
+            log('Button ID: ' + btn.id);
+            log('Button class: ' + btn.className);
+        }
+    </script>
+    
+    <!-- Load the menu script -->
+    <script src="./electron/components/hamburger-menu.js"></script>
+    
+    <script>
+        // Initialize menu after script loads
+        log('Initializing HamburgerMenu...', 'normal');
+        try {
+            const menu = new HamburgerMenu('body');
+            log('✅ HamburgerMenu initialized successfully', 'success');
+        } catch (error) {
+            log('❌ Failed to initialize menu: ' + error.message, 'error');
+            console.error(error);
+        }
+    </script>
+</body>
+</html>

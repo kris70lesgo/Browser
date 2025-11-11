@@ -1,0 +1,66 @@
+<!-- DEBUG: Menu Click Test -->
+<!-- This shows detailed logs about what's happening when you click the menu button -->
+
+<script>
+// Add this directly to the index.html to debug menu clicks
+console.log('=== MENU DEBUG START ===');
+
+// Override addEventListener to log all click events on the menu button
+const originalAddEventListener = Element.prototype.addEventListener;
+Element.prototype.addEventListener = function(type, listener, options) {
+    if (type === 'click' && (this.id === 'menu-btn' || this.closest?.('#menu-btn'))) {
+        console.log('📋 [INTERCEPT] addEventListener called for click on', this.id || this.className);
+    }
+    return originalAddEventListener.call(this, type, listener, options);
+};
+
+// Wait for DOM to be ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('=== DOM LOADED ===');
+        checkMenuButton();
+    });
+} else {
+    checkMenuButton();
+}
+
+function checkMenuButton() {
+    const btn = document.getElementById('menu-btn');
+    console.log('📋 Menu button found in DOM:', !!btn);
+    
+    if (btn) {
+        console.log('📋 Button element:', btn);
+        console.log('📋 Button tagName:', btn.tagName);
+        console.log('📋 Button id:', btn.id);
+        console.log('📋 Button class:', btn.className);
+        console.log('📋 Button innerHTML:', btn.innerHTML);
+        
+        // Add a simple test click listener
+        btn.addEventListener('click', function(e) {
+            console.log('!!!!! BUTTON CLICKED !!!!!');
+            console.log('Event:', e);
+            console.log('Event type:', e.type);
+            console.log('Event target:', e.target);
+            console.log('Event target id:', e.target.id);
+        });
+        
+        console.log('✅ Test click listener attached');
+        
+        // Try clicking it programmatically
+        console.log('📋 Testing programmatic click...');
+        btn.click();
+    } else {
+        console.log('❌ Menu button NOT found in DOM');
+        console.log('📋 Looking for it manually...');
+        const allButtons = document.querySelectorAll('button');
+        console.log('📋 Total buttons found:', allButtons.length);
+        allButtons.forEach((b, i) => {
+            if (b.innerHTML.includes('bars') || b.innerHTML.includes('☰')) {
+                console.log('📋 Found potential menu button at index', i, ':', b);
+            }
+        });
+    }
+}
+
+console.log('=== MENU DEBUG END ===');
+</script>

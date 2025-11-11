@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Simple Menu Test</title>
+    <style>
+        body {
+            background: #1e1e1e;
+            color: white;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        button {
+            background: #404040;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px 0;
+            display: block;
+        }
+        
+        button:hover {
+            background: #505050;
+        }
+        
+        #test-menu {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            width: 300px;
+            background: #2d2d2d;
+            border: 1px solid #404040;
+            border-radius: 8px;
+            padding: 20px;
+            display: none;
+            z-index: 10000;
+        }
+        
+        #test-menu.show {
+            display: block;
+        }
+        
+        h3 {
+            margin-top: 0;
+        }
+        
+        .status {
+            background: #0a0a0a;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Simple Menu Test</h1>
+    
+    <button id="test-btn">Click to Toggle Menu</button>
+    
+    <div id="test-menu">
+        <h3>Test Menu</h3>
+        <p>If you see this, the menu appeared!</p>
+        <button onclick="closeMenu()">Close Menu</button>
+    </div>
+    
+    <div class="status">
+        <div id="status"></div>
+    </div>
+    
+    <script>
+        let isOpen = false;
+        const btn = document.getElementById('test-btn');
+        const menu = document.getElementById('test-menu');
+        const status = document.getElementById('status');
+        
+        function log(msg) {
+            const line = document.createElement('div');
+            line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+            status.appendChild(line);
+            status.scrollTop = status.scrollHeight;
+            console.log(msg);
+        }
+        
+        function toggleMenu() {
+            isOpen = !isOpen;
+            log('Toggle called, isOpen now: ' + isOpen);
+            if (isOpen) {
+                menu.classList.add('show');
+                log('Menu shown');
+            } else {
+                menu.classList.remove('show');
+                log('Menu hidden');
+            }
+        }
+        
+        function closeMenu() {
+            isOpen = false;
+            menu.classList.remove('show');
+            log('Menu closed');
+        }
+        
+        btn.addEventListener('click', function() {
+            log('Button clicked!');
+            toggleMenu();
+        });
+        
+        log('Test page ready');
+        log('Click the button above to test menu toggle');
+    </script>
+</body>
+</html>

@@ -409,6 +409,86 @@
             return div.innerHTML;
         }
 
+        // Handle AI-generated actions
+        async function handleAIAction(action, params) {
+            console.log('🎬 Executing AI action:', action, params);
+            
+            if (!ipcRenderer) {
+                console.error('IPC not available');
+                addMessage('❌ Cannot execute action: IPC not available', false);
+                return false;
+            }
+
+            try {
+                let result;
+                
+                switch(action) {
+                    case 'search':
+                        console.log('🔍 Executing search:', params);
+                        result = await ipcRenderer.invoke('ai-search', params);
+                        break;
+                    
+                    case 'navigate':
+                        console.log('🔗 Executing navigate:', params);
+                        result = await ipcRenderer.invoke('ai-open-tab', params);
+                        break;
+                    
+                    case 'go-back':
+                        console.log('⬅️ Executing go-back');
+                        result = await ipcRenderer.invoke('ai-execute-action', { type: 'go-back' });
+                        break;
+                    
+                    case 'go-forward':
+                        console.log('➡️ Executing go-forward');
+                        result = await ipcRenderer.invoke('ai-execute-action', { type: 'go-forward' });
+                        break;
+                    
+                    case 'reload':
+                        console.log('🔄 Executing reload');
+                        result = await ipcRenderer.invoke('ai-execute-action', { type: 'reload' });
+                        break;
+                    
+                    default:
+                        console.log('❌ Unknown action:', action);
+                        addMessage(`❌ Unknown action: ${action}`, false);
+                        return false;
+                }
+                
+                console.log('✅ Action executed:', result);
+                
+                // Add system message confirming action execution
+                let actionMessage = '';
+                switch(action) {
+                    case 'search':
+                        actionMessage = `🔍 Searching for: "${params}"`;
+                        break;
+                    case 'navigate':
+                        actionMessage = `🔗 Navigating to: ${params}`;
+                        break;
+                    case 'go-back':
+                        actionMessage = '⬅️ Going back...';
+                        break;
+                    case 'go-forward':
+                        actionMessage = '➡️ Going forward...';
+                        break;
+                    case 'reload':
+                        actionMessage = '🔄 Reloading page...';
+                        break;
+                }
+                
+                if (actionMessage) {
+                    addMessage(actionMessage, false);
+                }
+                
+                return true;
+                
+            } catch (error) {
+                console.error('❌ Action execution failed:', error);
+                addMessage(`❌ Error executing action: ${error.message}`, false);
+                return false;
+            }
+        }
+
         // Send message to backend
         async function sendMessage(userMessage) {
             addMessage(userMessage, true);
@@ -420,16 +500,15 @@
                 // Get current page content
                 const pageContent = await getPageContent();
 
-                // Send to AI API
-                const response = await fetch('http://localhost:5000/api/ai-chat', {
+                // Send to enhanced AI API endpoint that supports actions
+                const response = await fetch('http://localhost:5000/api/ai-chat-with-actions', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
                         message: userMessage,
-                        pageContent: pageContent.text,
-                        hasScreenshot: pageContent.hasScreenshot,
+                        page_content: pageContent.text,
                     })
                 });
 
@@ -440,7 +519,25 @@
                 }
 
                 const data = await response.json();
-                addMessage(data.response || 'No response received.');
+                
+                if (!data.success) {
+                    throw new Error(data.error || 'Unknown error');
+                }
+                
+                // Display AI response
+                addMessage(data.message || 'No response received.', false);
+                
+                // Execute action if present
+                if (data.action && data.action !== 'none') {
+                    console.log('🤖 AI suggested action:', data.action);
+                    console.log('📋 Action params:', data.action_params);
+                    
+                    // Small delay before executing action for better UX
+                    setTimeout(async () => {
+                        await handleAIAction(data.action, data.action_params);
+                    }, 500);
+                }
+                
             } catch (error) {
                 removeLoading();
                 addMessage(`⚠️ Error: ${error.message}`, false);
